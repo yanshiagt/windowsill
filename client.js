@@ -3179,7 +3179,7 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
       /**
        * Minimalist contextual care micro-icons shown right beside temperature:
        * - 'umbrella' (雨伞): rain / snow / precipitation
-       * - 'coat' (保暖围巾 + 降温向下箭头): sudden cooling (>=3°C drop vs previous day)
+       * - 'coat' (蓝色降温温度计 + 向下箭头合二为一): sudden cooling (>=3°C drop vs previous day)
        */
       function CareIcon({ kind, tip, suddenDrop = false, dark = false, size = 14 }) {
         const svgProps = {
@@ -3201,36 +3201,24 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
             ),
           )
         }
-        // Warm scarf (reads as "添衣保暖"), with subtle icy ↓ arrow on sudden cooling
-        const warm = dark ? '#e8a082' : '#bc6248'
-        const cool = dark ? '#8bc2ea' : '#4a7fa8'
-        return h('span', { className: 'dsh-sw-care-item', title: tip || '明显降温，注意添衣保暖', style: { gap: '1px' } },
-          suddenDrop
-            ? h('svg', {
-              width: Math.max(7, Math.round(size * 0.56)),
-              height: size,
-              viewBox: '0 0 12 24',
-              fill: 'none',
-              strokeLinecap: 'round',
-              strokeLinejoin: 'round',
-              'aria-hidden': true,
-              style: { display: 'block', flex: 'none' },
-            },
-              h('path', { d: 'M6 5V18.2M2.5 14.8L6 18.6L9.5 14.8', stroke: cool, strokeWidth: 2.1 }),
-            )
-            : null,
-          // Knitted scarf: neck wrap + hanging tail with stripe and fringe (reads clearly even at 13px)
+        // Unified icy-blue cooling thermometer (thermometer + downward cooling arrow merged in one crisp 14px icon)
+        const cool = dark ? '#82c4f0' : '#3e82b5'
+        const showArrow = suddenDrop !== false
+        const cx = showArrow ? 8.2 : 12
+        return h('span', { className: 'dsh-sw-care-item', title: tip || '明显降温，注意添衣保暖' },
           h('svg', svgProps,
             h('path', {
-              d: 'M12.7 12.4L12.2 20H17.6L17.9 12',
-              fill: warm,
-              fillOpacity: 0.22,
-              stroke: warm,
-              strokeWidth: 1.5,
+              d: `M${cx + 2.3} 13.4V5.3a2.3 2.3 0 0 0-4.6 0v8.1a3.8 3.8 0 1 0 4.6 0Z`,
+              fill: cool,
+              fillOpacity: 0.24,
+              stroke: cool,
+              strokeWidth: 1.75,
             }),
-            h('path', { d: 'M12.4 16.2H17.7', stroke: warm, strokeWidth: 1.2 }),
-            h('path', { d: 'M13.5 20.2V21.9M14.9 20.2V21.9M16.3 20.2V21.9', stroke: warm, strokeWidth: 1.1 }),
-            h('path', { d: 'M3.8 6.4C5.2 11 8.4 13.2 12 13.2S18.8 11 20.2 6.4', stroke: warm, strokeWidth: 3.3 }),
+            h('path', { d: `M${cx} 12.8V16.5`, stroke: cool, strokeWidth: 1.65 }),
+            h('circle', { cx, cy: 16.5, r: 1.45, fill: cool }),
+            showArrow
+              ? h('path', { d: 'M17.5 6.5V16.5M14.6 13.6L17.5 16.8L20.4 13.6', stroke: cool, strokeWidth: 1.9 })
+              : null,
           ),
         )
       }
