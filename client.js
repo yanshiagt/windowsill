@@ -63,6 +63,7 @@
         loading: false,
         error: '',
         data: null,
+        labAtmos: null,
         collapsed: false,
         dark: typeof document !== 'undefined' && document.body?.hasAttribute('data-ds-dark-theme'),
       }
@@ -242,19 +243,19 @@
   pointer-events: none !important;
   overflow: hidden;
   transition: height 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.72) 42%, rgba(0,0,0,0.18) 76%, transparent 100%);
-  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.72) 42%, rgba(0,0,0,0.18) 76%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.96) 0px, rgba(0,0,0,0.74) var(--dsh-sw-seam-y, 36px), rgba(0,0,0,0.20) 76%, transparent 100%);
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.96) 0px, rgba(0,0,0,0.74) var(--dsh-sw-seam-y, 36px), rgba(0,0,0,0.20) 76%, transparent 100%);
 }
 
 /* On Windows custom titlebar, cleanly yield right 148px to native Minimize/Maximize/Close buttons */
 html[data-windows-titlebar] .dsh-sw-canopy {
   right: 148px;
   -webkit-mask-image:
-    linear-gradient(to bottom, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.72) 42%, rgba(0,0,0,0.18) 76%, transparent 100%),
+    linear-gradient(to bottom, rgba(0,0,0,0.96) 0px, rgba(0,0,0,0.74) var(--dsh-sw-seam-y, 36px), rgba(0,0,0,0.20) 76%, transparent 100%),
     linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,1) calc(100% - 96px), transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(to bottom, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.72) 42%, rgba(0,0,0,0.18) 76%, transparent 100%),
+    linear-gradient(to bottom, rgba(0,0,0,0.96) 0px, rgba(0,0,0,0.74) var(--dsh-sw-seam-y, 36px), rgba(0,0,0,0.20) 76%, transparent 100%),
     linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,1) calc(100% - 96px), transparent 100%);
   mask-composite: intersect;
 }
@@ -263,6 +264,42 @@ html[data-windows-titlebar] .dsh-sw-canopy {
   display: block;
   width: 100%;
   height: 100%;
+  pointer-events: none !important;
+}
+
+/* Lightweight left-sidebar atmospheric wing: tracks live sidebar width and never intrudes on chat */
+.dsh-sw-canopy-side {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  z-index: 58;
+  pointer-events: none !important;
+  overflow: hidden;
+  transition: opacity 0.4s ease;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0,0,0,0.96) 0px,
+    rgba(0,0,0,0.74) var(--dsh-sw-seam-y, 36px),
+    rgba(0,0,0,0.68) 180px,
+    rgba(0,0,0,0.56) 66%,
+    rgba(0,0,0,0.26) 90%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0,0,0,0.96) 0px,
+    rgba(0,0,0,0.74) var(--dsh-sw-seam-y, 36px),
+    rgba(0,0,0,0.68) 180px,
+    rgba(0,0,0,0.56) 66%,
+    rgba(0,0,0,0.26) 90%,
+    transparent 100%
+  );
+}
+
+.dsh-sw-canopy-side canvas {
+  display: block;
   pointer-events: none !important;
 }
 
@@ -289,13 +326,17 @@ html[data-windows-titlebar] .dsh-sw-bar-anchor {
   padding-right: 16px;
 }
 
-.dsh-sw-bar-anchor.align-left {
+.dsh-sw-bar-anchor.align-left,
+html[data-windows-titlebar] .dsh-sw-bar-anchor.align-left {
   justify-content: flex-start;
-  padding-left: 280px;
+  padding-left: var(--dsh-sw-left-clearance, 248px);
 }
 @media (max-width: 1024px) {
   .dsh-sw-bar-anchor.align-left {
-    padding-left: 72px;
+    padding-left: var(--dsh-sw-left-clearance, 72px);
+  }
+  html[data-windows-titlebar] .dsh-sw-bar-anchor.align-left {
+    padding-left: var(--dsh-sw-left-clearance, 200px);
   }
 }
 
@@ -513,9 +554,15 @@ html[data-windows-titlebar] .dsh-sw-bar-anchor {
 html[data-windows-titlebar] .dsh-sw-pop-wrap {
   left: calc(50% - 134px);
 }
-.dsh-sw-pop-wrap.align-left {
-  left: 280px;
+.dsh-sw-pop-wrap.align-left,
+html[data-windows-titlebar] .dsh-sw-pop-wrap.align-left {
+  left: var(--dsh-sw-left-clearance, 248px);
+  right: auto;
+  max-width: calc(100vw - var(--dsh-sw-left-clearance, 248px) - 16px);
   transform: none;
+}
+.dsh-sw-pop-wrap.align-left .dsh-sw-popover {
+  max-width: 100%;
 }
 
 .dsh-sw-popover {
@@ -1004,6 +1051,17 @@ body[data-ds-dark-theme] .dsh-sw-day-chip.is-solar {
   color: var(--dsw-alias-label-primary);
   white-space: nowrap;
 }
+.dsh-sw-pref-label-stack {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.dsh-sw-pref-subhint {
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
 .dsh-sw-pref-val {
   font-size: 11px;
   color: var(--dsw-alias-label-secondary);
@@ -1019,6 +1077,76 @@ body[data-ds-dark-theme] .dsh-sw-day-chip.is-solar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+/* Weather Lab (Linchuang physics tuner inside Preview Gallery) */
+.dsh-sw-lab {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dsh-sw-lab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dsh-sw-lab-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dsh-sw-lab-chip {
+  appearance: none;
+  border: 1px solid var(--dsw-alias-border-l3, rgba(128,128,128,0.20));
+  background: var(--dsw-alias-bg-base, transparent);
+  color: var(--dsw-alias-label-primary);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.dsh-sw-lab-chip:hover {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary, #000) 5%, var(--dsw-alias-bg-base));
+  border-color: var(--dsw-alias-border-l4, rgba(128,128,128,0.32));
+}
+.dsh-sw-lab-chip.is-active {
+  border-color: var(--dsw-alias-label-primary);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary, #000) 8%, var(--dsw-alias-bg-base));
+  font-weight: 500;
+}
+.dsh-sw-lab-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.dsh-sw-lab-ctrl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.16));
+  background: var(--dsw-alias-bg-base, transparent);
+}
+.dsh-sw-lab-ctrl-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-primary);
+}
+.dsh-sw-lab-ctrl-val {
+  font-size: 11px;
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.dsh-sw-lab-range {
+  width: 100%;
+  accent-color: var(--dsw-alias-label-primary, #171717);
+  cursor: pointer;
 }
 .dsh-sw-pref-toggle-item {
   display: flex;
@@ -3051,7 +3179,7 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
       /**
        * Minimalist contextual care micro-icons shown right beside temperature:
        * - 'umbrella' (雨伞): rain / snow / precipitation
-       * - 'coat' (长袖保暖外套 + 降温向下箭头): sudden cooling (>=3°C drop vs previous day)
+       * - 'coat' (保暖围巾 + 降温向下箭头): sudden cooling (>=3°C drop vs previous day)
        */
       function CareIcon({ kind, tip, suddenDrop = false, dark = false, size = 14 }) {
         const svgProps = {
@@ -3073,7 +3201,7 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
             ),
           )
         }
-        // Warm winter coat / jacket (clearly reads as "加衣服保暖"), with subtle icy ↓ arrow on sudden cooling
+        // Warm scarf (reads as "添衣保暖"), with subtle icy ↓ arrow on sudden cooling
         const warm = dark ? '#e8a082' : '#bc6248'
         const cool = dark ? '#8bc2ea' : '#4a7fa8'
         return h('span', { className: 'dsh-sw-care-item', title: tip || '明显降温，注意添衣保暖', style: { gap: '1px' } },
@@ -3091,16 +3219,18 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
               h('path', { d: 'M6 5V18.2M2.5 14.8L6 18.6L9.5 14.8', stroke: cool, strokeWidth: 2.1 }),
             )
             : null,
+          // Knitted scarf: neck wrap + hanging tail with stripe and fringe (reads clearly even at 13px)
           h('svg', svgProps,
             h('path', {
-              d: 'M9 4.2L4.6 7.2L2.6 13.8L5.8 14.9L7.4 10.4V19.6H16.6V10.4L18.2 14.9L21.4 13.8L19.4 7.2L15 4.2C13.8 5.8 10.2 5.8 9 4.2Z',
+              d: 'M12.7 12.4L12.2 20H17.6L17.9 12',
               fill: warm,
               fillOpacity: 0.22,
               stroke: warm,
-              strokeWidth: 1.65,
+              strokeWidth: 1.5,
             }),
-            h('path', { d: 'M12 5.5V19.6', stroke: warm, strokeWidth: 1.3 }),
-            h('path', { d: 'M9.3 4.8L12 8.2L14.7 4.8', stroke: warm, strokeWidth: 1.3 }),
+            h('path', { d: 'M12.4 16.2H17.7', stroke: warm, strokeWidth: 1.2 }),
+            h('path', { d: 'M13.5 20.2V21.9M14.9 20.2V21.9M16.3 20.2V21.9', stroke: warm, strokeWidth: 1.1 }),
+            h('path', { d: 'M3.8 6.4C5.2 11 8.4 13.2 12 13.2S18.8 11 20.2 6.4', stroke: warm, strokeWidth: 3.3 }),
           ),
         )
       }
@@ -3562,95 +3692,125 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
               windX: 0.12,
             }
 
-          // ---- Weather scenes (crisp modern meteorology, zero traditional motifs) ----
+          // ---- Weather scenes (masterpiece atmospheric optics, zero muddy gray) ----
           case 'weather-heavy-snow':
             return {
               mode: 'snow',
-              count: 74,
-              speedY: [0.85, 1.9],
-              windX: 1.05,
-              size: [1.0, 2.6],
-              crystals: false,
+              count: 68,
+              speedY: [0.68, 1.55],
+              windX: 0.78,
+              size: [1.1, 2.8],
+              crystals: true,
+              bokeh: true,
               plumPetals: 0,
               moonGlow: false,
               windStreaks: true,
-              color: dark ? '220, 236, 252' : '92, 128, 168',
+              frostRim: true,
+              color: dark ? '228, 242, 255' : '96, 138, 186',
+              bokehColor: dark ? '236, 246, 255' : '255, 255, 255',
             }
           case 'weather-light-snow':
             return {
               mode: 'snow',
-              count: 34,
-              speedY: [0.45, 1.05],
-              windX: 0.35,
-              size: [0.9, 2.1],
-              crystals: false,
+              count: 38,
+              speedY: [0.36, 0.92],
+              windX: 0.30,
+              size: [1.0, 2.4],
+              crystals: true,
+              bokeh: true,
               plumPetals: 0,
               moonGlow: false,
-              color: dark ? '214, 232, 248' : '104, 138, 174',
+              frostRim: true,
+              color: dark ? '222, 238, 255' : '106, 146, 190',
+              bokehColor: dark ? '232, 244, 255' : '255, 255, 255',
             }
           case 'weather-thunderstorm':
             return {
               mode: 'rain',
-              count: 70,
-              speedY: [5.0, 7.8],
-              windX: -1.8,
-              length: [13, 22],
-              color: dark ? '176, 204, 242' : '74, 102, 146',
+              count: 72,
+              speedY: [4.8, 7.6],
+              windX: -1.65,
+              length: [14, 24],
+              color: dark ? '186, 212, 250' : '74, 108, 162',
+              tipColor: dark ? '232, 242, 255' : '118, 152, 206',
               lightning: true,
+              stormCrown: true,
+              glassDrops: 8,
             }
           case 'weather-heavy-rain':
             return {
               mode: 'rain',
-              count: 66,
-              speedY: [4.6, 7.2],
-              windX: -1.35,
-              length: [12, 20],
-              color: dark ? '158, 202, 238' : '66, 114, 158',
+              count: 64,
+              speedY: [4.3, 6.8],
+              windX: -1.25,
+              length: [12, 22],
+              color: dark ? '168, 210, 246' : '64, 118, 168',
+              tipColor: dark ? '224, 242, 255' : '112, 166, 214',
+              stormCrown: true,
+              glassDrops: 8,
             }
           case 'weather-rain':
             return {
               mode: 'rain',
-              count: 40,
-              speedY: [3.2, 5.2],
-              windX: -0.8,
-              length: [9, 15],
-              color: dark ? '160, 206, 236' : '74, 126, 166',
+              count: 42,
+              speedY: [3.0, 5.0],
+              windX: -0.75,
+              length: [10, 17],
+              color: dark ? '168, 214, 244' : '72, 128, 174',
+              tipColor: dark ? '222, 242, 255' : '122, 176, 218',
+              glassDrops: 6,
             }
           case 'weather-drizzle':
             return {
               mode: 'rain',
-              count: 30,
-              speedY: [2.0, 3.3],
-              windX: -0.35,
-              length: [6, 10],
-              color: dark ? '168, 212, 228' : '86, 138, 158',
+              count: 32,
+              speedY: [1.9, 3.2],
+              windX: -0.32,
+              length: [7, 12],
+              color: dark ? '174, 218, 236' : '82, 140, 166',
+              tipColor: dark ? '224, 244, 250' : '130, 184, 206',
+              glassDrops: 5,
             }
           case 'weather-fog':
             return {
               mode: 'fog',
-              count: 8,
-              color: dark ? '178, 188, 202' : '134, 144, 156',
+              count: 20,
+              color: dark ? '172, 196, 214' : '118, 152, 174',
+              mistColor: dark ? '164, 194, 214' : '255, 255, 255',
             }
           case 'weather-clear-day':
             return {
               mode: 'sun',
-              count: 14,
+              count: 22,
               rays: 3,
-              color: dark ? '238, 204, 118' : '212, 158, 72',
+              sunBloom: true,
+              color: dark ? '244, 212, 134' : '226, 172, 78',
+              glowColor: dark ? '250, 218, 142' : '255, 232, 176',
             }
           case 'weather-clear-night':
             return {
               mode: 'stars',
-              count: 42,
-              color: dark ? '216, 226, 248' : '102, 116, 172',
+              count: 52,
+              crescentMoon: true,
+              milkyWay: true,
+              color: dark ? '224, 234, 255' : '92, 112, 182',
+            }
+          case 'weather-overcast':
+            return {
+              mode: 'overcast',
+              count: 10,
+              crepuscular: true,
+              color: dark ? '172, 198, 228' : '112, 146, 182',
+              rimColor: dark ? '204, 224, 248' : '255, 255, 255',
             }
           case 'weather-cloudy':
-          case 'weather-overcast':
           default:
             return {
               mode: 'clouds',
-              count: sceneKey === 'weather-overcast' ? 9 : 6,
-              color: dark ? '180, 194, 212' : '124, 138, 156',
+              count: 8,
+              sunPeek: true,
+              color: dark ? '176, 204, 234' : '112, 152, 192',
+              rimColor: dark ? '214, 232, 252' : '255, 255, 255',
             }
         }
       }
@@ -3662,47 +3822,423 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
         ctx.beginPath()
         for (let i = 0; i < 6; i++) {
           const a = (Math.PI / 3) * i
+          const ca = Math.cos(a)
+          const sa = Math.sin(a)
           ctx.moveTo(0, 0)
-          ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r)
+          ctx.lineTo(ca * r, sa * r)
+          if (r >= 2.1) {
+            const bx = ca * r * 0.62
+            const by = sa * r * 0.62
+            const bl = r * 0.32
+            ctx.moveTo(bx, by)
+            ctx.lineTo(bx + Math.cos(a + 0.58) * bl, by + Math.sin(a + 0.58) * bl)
+            ctx.moveTo(bx, by)
+            ctx.lineTo(bx + Math.cos(a - 0.58) * bl, by + Math.sin(a - 0.58) * bl)
+          }
         }
         ctx.stroke()
         ctx.restore()
       }
 
-      function drawPetal(ctx, x, y, r, rot, color, alpha) {
+      function drawBokehOrb(ctx, x, y, r, rgb, alpha) {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+        g.addColorStop(0, `rgba(${rgb}, ${alpha})`)
+        g.addColorStop(0.52, `rgba(${rgb}, ${alpha * 0.55})`)
+        g.addColorStop(1, `rgba(${rgb}, 0)`)
+        ctx.fillStyle = g
+        ctx.beginPath()
+        ctx.arc(x, y, r, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
+      function drawFourPointStar(ctx, x, y, r, rgb, alpha) {
         ctx.save()
         ctx.translate(x, y)
-        ctx.rotate(rot)
-        ctx.globalAlpha = alpha
-        ctx.fillStyle = color
+        const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.4)
+        halo.addColorStop(0, `rgba(${rgb}, ${alpha * 0.72})`)
+        halo.addColorStop(0.45, `rgba(${rgb}, ${alpha * 0.18})`)
+        halo.addColorStop(1, `rgba(${rgb}, 0)`)
+        ctx.fillStyle = halo
         ctx.beginPath()
-        ctx.ellipse(0, 0, r * 1.1, r * 0.56, 0, 0, Math.PI * 2)
+        ctx.arc(0, 0, r * 2.4, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = `rgba(${rgb}, ${alpha})`
+        ctx.beginPath()
+        const arm = r * 2.2
+        const waist = r * 0.28
+        ctx.moveTo(0, -arm)
+        ctx.quadraticCurveTo(waist, -waist, arm, 0)
+        ctx.quadraticCurveTo(waist, waist, 0, arm)
+        ctx.quadraticCurveTo(-waist, waist, -arm, 0)
+        ctx.quadraticCurveTo(-waist, -waist, 0, -arm)
+        ctx.closePath()
         ctx.fill()
         ctx.restore()
       }
 
-      function drawLeaf(ctx, x, y, r, rot, color, alpha) {
+      function drawVolumetricShaft(ctx, cx, cy, length, halfW, angleRad, rgb, alpha) {
+        if (alpha <= 0.002) return
         ctx.save()
-        ctx.translate(x, y)
-        ctx.rotate(rot)
-        ctx.globalAlpha = alpha
-        ctx.fillStyle = color
+        ctx.translate(cx, cy)
+        ctx.rotate(angleRad)
+        ctx.scale(1, Math.max(0.05, halfW / Math.max(1, length * 0.5)))
+        const rad = length * 0.5
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rad)
+        g.addColorStop(0, `rgba(${rgb}, ${alpha})`)
+        g.addColorStop(0.48, `rgba(${rgb}, ${alpha * 0.48})`)
+        g.addColorStop(1, `rgba(${rgb}, 0)`)
+        ctx.fillStyle = g
         ctx.beginPath()
-        ctx.moveTo(-r, 0)
-        ctx.quadraticCurveTo(0, -r * 0.72, r, 0)
-        ctx.quadraticCurveTo(0, r * 0.72, -r, 0)
+        ctx.arc(0, 0, rad, 0, Math.PI * 2)
         ctx.fill()
         ctx.restore()
       }
 
-      function SkyCanvas({ scene, heightPx, opacity, dark, reducedMotion }) {
-        const canvasRef = useRef(null)
+      function drawSculptedCloud(ctx, c, dark, spec, alphaScale) {
+        const baseA = c.alpha * alphaScale
+        if (baseA <= 0.004) return
+        const bellyRgb = spec.color || (dark ? '146, 174, 210' : '88, 128, 172')
+        const rimRgb = spec.rimColor || (dark ? '206, 226, 248' : '255, 255, 255')
+        const bellyAlpha = baseA * (dark ? 0.40 : 0.48)
+        const rimAlpha = Math.min(0.95, baseA * (dark ? 0.46 : 1.32))
+
+        // Pass 1: Cool atmospheric celadon-slate underside (gives unmistakable 3D volume)
+        for (const pf of c.puffs) {
+          const px = c.x + pf.ox
+          const py = c.y + pf.oy + pf.ry * 0.28
+          const g = ctx.createRadialGradient(px, py, pf.rx * 0.06, px, py, pf.rx)
+          g.addColorStop(0, `rgba(${bellyRgb}, ${bellyAlpha})`)
+          g.addColorStop(0.58, `rgba(${bellyRgb}, ${bellyAlpha * 0.38})`)
+          g.addColorStop(1, `rgba(${bellyRgb}, 0)`)
+          ctx.fillStyle = g
+          ctx.save()
+          ctx.translate(px, py)
+          ctx.scale(1, pf.ry / Math.max(1, pf.rx))
+          ctx.beginPath()
+          ctx.arc(0, 0, pf.rx, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.restore()
+        }
+
+        // Pass 2: Luminous sunlit pearl-silver crown (radiant cloud silhouette against sky)
+        for (const pf of c.puffs) {
+          const px = c.x + pf.ox - pf.rx * 0.05
+          const py = c.y + pf.oy - pf.ry * 0.16
+          const g = ctx.createRadialGradient(px, py, pf.rx * 0.04, px, py, pf.rx * 0.94)
+          g.addColorStop(0, `rgba(${rimRgb}, ${rimAlpha})`)
+          g.addColorStop(0.52, `rgba(${rimRgb}, ${rimAlpha * 0.52})`)
+          g.addColorStop(1, `rgba(${rimRgb}, 0)`)
+          ctx.fillStyle = g
+          ctx.save()
+          ctx.translate(px, py)
+          ctx.scale(1, (pf.ry * 0.86) / Math.max(1, pf.rx * 0.94))
+          ctx.beginPath()
+          ctx.arc(0, 0, pf.rx * 0.94, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.restore()
+        }
+      }
+
+      function drawOvercastStratus(ctx, maxX, maxY, now, dark, isSide) {
+        // Serene Song-celadon layered silk stratus ribbons:
+        // Upper 2 bands share identical global geometry across Top & Side canvases for 0px seam at x=sideWidth
+        const sharedBands = [
+          { baseY: 14, amp: 4.0, bandH: 30, speed: 0.65, phase0: 0.4, scale: 1.0 },
+          { baseY: 32, amp: 4.5, bandH: 34, speed: -0.52, phase0: 2.3, scale: 0.82 },
+        ]
+        const sideOnlyBands = [
+          { baseY: 102, amp: 9.0, bandH: 74, speed: 0.48, phase0: 4.1, scale: 0.72 },
+          { baseY: 186, amp: 11.0, bandH: 88, speed: -0.38, phase0: 5.8, scale: 0.52 },
+        ]
+        const bands = isSide ? sharedBands.concat(sideOnlyBands) : sharedBands
+        const t = now * 0.00022
+        for (const b of bands) {
+          if (b.baseY - b.bandH > maxY) continue
+          const phase = t * b.speed + b.phase0
+          const step = 28
+          const halfGrad = b.bandH * 0.65 + b.amp
+          const grad = ctx.createLinearGradient(0, b.baseY - halfGrad, 0, b.baseY + halfGrad)
+          const topA = (dark ? 0.11 : 0.46) * b.scale
+          const botA = (dark ? 0.14 : 0.20) * b.scale
+          grad.addColorStop(0, dark ? 'rgba(196, 220, 248, 0)' : 'rgba(255, 255, 255, 0)')
+          grad.addColorStop(0.36, dark ? `rgba(196, 220, 248, ${topA.toFixed(3)})` : `rgba(255, 255, 255, ${topA.toFixed(3)})`)
+          grad.addColorStop(0.68, dark ? `rgba(88, 122, 166, ${botA.toFixed(3)})` : `rgba(104, 144, 188, ${botA.toFixed(3)})`)
+          grad.addColorStop(1, 'rgba(104, 144, 188, 0)')
+
+          ctx.fillStyle = grad
+          ctx.beginPath()
+          ctx.moveTo(0, b.baseY - halfGrad)
+          for (let x = 0; x <= maxX + step; x += step) {
+            const wy = b.baseY + Math.sin(x * 0.0068 + phase) * b.amp + Math.cos(x * 0.0034 - phase * 0.6) * (b.amp * 0.45)
+            ctx.lineTo(x, wy - b.bandH * 0.55)
+          }
+          for (let x = maxX + step; x >= 0; x -= step) {
+            const wy = b.baseY + Math.sin(x * 0.0068 + phase) * b.amp + Math.cos(x * 0.0034 - phase * 0.6) * (b.amp * 0.45)
+            ctx.lineTo(x, wy + b.bandH * 0.55)
+          }
+          ctx.closePath()
+          ctx.fill()
+        }
+      }
+
+      function drawCrescentMoon(ctx, cx, cy, r, dark, alpha) {
+        if (alpha <= 0.01) return
+        ctx.save()
+        // Outer poetic atmospheric aureole
+        const aura = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 5.2)
+        aura.addColorStop(0, dark ? `rgba(226, 236, 255, ${0.20 * alpha})` : `rgba(255, 255, 255, ${0.34 * alpha})`)
+        aura.addColorStop(0.35, dark ? `rgba(176, 196, 244, ${0.09 * alpha})` : `rgba(182, 196, 238, ${0.14 * alpha})`)
+        aura.addColorStop(1, 'rgba(176, 196, 244, 0)')
+        ctx.fillStyle = aura
+        ctx.beginPath()
+        ctx.arc(cx, cy, r * 5.2, 0, Math.PI * 2)
+        ctx.fill()
+
+        // Crisp translucent crescent carved on an off-angle
+        ctx.translate(cx, cy)
+        ctx.rotate(-0.36)
+        ctx.fillStyle = dark ? `rgba(238, 244, 255, ${0.72 * alpha})` : `rgba(255, 255, 255, ${0.84 * alpha})`
+        ctx.beginPath()
+        ctx.arc(0, 0, r, -Math.PI * 0.5, Math.PI * 0.5, true)
+        ctx.bezierCurveTo(-r * 0.35, r * 0.65, -r * 0.35, -r * 0.65, 0, -r)
+        ctx.closePath()
+        ctx.fill()
+        ctx.restore()
+      }
+
+      function drawGlassDroplet(ctx, d, dark, alphaScale) {
+        const a = d.alpha * alphaScale
+        if (a <= 0.02) return
+        ctx.save()
+        // Whisper-thin sliding wet trail above a gliding droplet
+        if (d.trailLen > 2) {
+          const tg = ctx.createLinearGradient(d.x, d.y - d.trailLen, d.x, d.y)
+          tg.addColorStop(0, dark ? 'rgba(196, 224, 248, 0)' : 'rgba(120, 162, 198, 0)')
+          tg.addColorStop(1, dark ? `rgba(206, 230, 252, ${a * 0.24})` : `rgba(120, 162, 198, ${a * 0.26})`)
+          ctx.strokeStyle = tg
+          ctx.lineWidth = Math.max(0.7, d.r * 0.42)
+          ctx.lineCap = 'round'
+          ctx.beginPath()
+          ctx.moveTo(d.x, d.y - d.trailLen)
+          ctx.lineTo(d.x, d.y)
+          ctx.stroke()
+        }
+        // Subtle lower meniscus shadow
+        const ry = d.r * 1.24
+        ctx.fillStyle = dark ? `rgba(0, 0, 0, ${a * 0.34})` : `rgba(56, 94, 132, ${a * 0.16})`
+        ctx.beginPath()
+        ctx.ellipse(d.x + 0.4, d.y + 0.9, d.r * 1.02, ry * 0.98, 0, 0, Math.PI * 2)
+        ctx.fill()
+        // Refractive translucent droplet body
+        const body = ctx.createRadialGradient(d.x - d.r * 0.25, d.y - ry * 0.25, d.r * 0.08, d.x, d.y, ry * 1.15)
+        body.addColorStop(0, dark ? `rgba(226, 242, 255, ${a * 0.42})` : `rgba(255, 255, 255, ${a * 0.72})`)
+        body.addColorStop(0.65, dark ? `rgba(156, 198, 236, ${a * 0.16})` : `rgba(164, 202, 232, ${a * 0.22})`)
+        body.addColorStop(1, dark ? `rgba(116, 164, 212, ${a * 0.26})` : `rgba(98, 144, 186, ${a * 0.28})`)
+        ctx.fillStyle = body
+        ctx.beginPath()
+        ctx.ellipse(d.x, d.y, d.r, ry, 0, 0, Math.PI * 2)
+        ctx.fill()
+        // Pinpoint glass specular glint at upper-left
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.92, a * (dark ? 0.75 : 0.95))})`
+        ctx.beginPath()
+        ctx.arc(d.x - d.r * 0.34, d.y - ry * 0.34, Math.max(0.55, d.r * 0.28), 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+
+      function drawPetal(ctx, x, y, r, rot, color, alpha, flutter = 0) {
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(rot)
+        ctx.scale(1, Math.max(0.30, Math.abs(Math.cos(flutter))))
+        ctx.globalAlpha = alpha
+        ctx.fillStyle = color
+        ctx.beginPath()
+        ctx.moveTo(0, -r * 0.65)
+        ctx.bezierCurveTo(r * 0.85, -r * 0.95, r * 1.15, r * 0.25, 0, r * 0.85)
+        ctx.bezierCurveTo(-r * 1.15, r * 0.25, -r * 0.85, -r * 0.95, 0, -r * 0.65)
+        ctx.closePath()
+        ctx.fill()
+        ctx.restore()
+      }
+
+      function drawLeaf(ctx, x, y, r, rot, color, alpha, flutter = 0) {
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(rot)
+        ctx.scale(1, Math.max(0.32, Math.abs(Math.cos(flutter))))
+        ctx.globalAlpha = alpha
+        ctx.fillStyle = color
+        ctx.beginPath()
+        ctx.moveTo(-r * 1.1, 0)
+        ctx.quadraticCurveTo(0, -r * 0.78, r * 1.1, 0)
+        ctx.quadraticCurveTo(0, r * 0.78, -r * 1.1, 0)
+        ctx.closePath()
+        ctx.fill()
+        ctx.strokeStyle = 'rgba(255, 250, 238, 0.38)'
+        ctx.lineWidth = 0.55
+        ctx.beginPath()
+        ctx.moveTo(-r * 0.85, 0)
+        ctx.lineTo(r * 0.85, 0)
+        ctx.stroke()
+        ctx.restore()
+      }
+
+      function scaleRgbaAlpha(rgba, factor) {
+        const m = String(rgba || '').match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i)
+        if (!m) return 'rgba(0, 0, 0, 0)'
+        const baseA = m[4] !== undefined ? Number(m[4]) : 1
+        const nextA = Math.max(0, Math.min(1, baseA * factor))
+        return `rgba(${m[1]}, ${m[2]}, ${m[3]}, ${nextA.toFixed(3)})`
+      }
+
+      function detectDockedSidebar(anchorEl) {
+        if (typeof document === 'undefined' || typeof window === 'undefined') {
+          return { frame: null, sidebarEl: null, width: 0 }
+        }
+        const winW = window.innerWidth || 0
+        const maxAllowedW = Math.max(460, Math.round(winW * 0.55))
+        const overlayLayer = anchorEl?.closest?.('[data-shell-overlay]') || document.querySelector('[data-shell-overlay]')
+        const frame = overlayLayer?.parentElement || null
+
+        if (frame) {
+          // Never paint a left wing in drawer mode or fullscreen rightbar mode (would overlap chat/content)
+          if (frame.hasAttribute('data-sidebar-drawer') || frame.hasAttribute('data-rightbar-fullscreen')) {
+            return { frame, sidebarEl: null, width: 0 }
+          }
+
+          let sidebarEl = null
+          const marker = frame.querySelector('[data-sidebar-toggle], [data-sidebar-scrollport]')
+          if (marker) {
+            let cur = marker
+            while (cur && cur.parentElement && cur.parentElement !== frame) {
+              cur = cur.parentElement
+            }
+            if (
+              cur &&
+              cur.parentElement === frame &&
+              cur !== overlayLayer &&
+              !cur.hasAttribute('data-rightbar-col') &&
+              !cur.hasAttribute('data-shell-bottom') &&
+              !cur.hasAttribute('data-shell-leading') &&
+              !cur.hasAttribute('data-sidebar-mask')
+            ) {
+              sidebarEl = cur
+            }
+          }
+
+          if (!sidebarEl) {
+            for (const child of Array.from(frame.children || [])) {
+              if (
+                child === overlayLayer ||
+                child.hasAttribute('data-rightbar-col') ||
+                child.hasAttribute('data-shell-bottom') ||
+                child.hasAttribute('data-shell-leading') ||
+                child.hasAttribute('data-sidebar-mask') ||
+                child.querySelector?.('[data-global-panel]')
+              ) {
+                continue
+              }
+              const r = child.getBoundingClientRect?.()
+              if (r && r.left <= 4 && r.width >= 24 && r.width <= maxAllowedW && r.height >= 200) {
+                sidebarEl = child
+                break
+              }
+            }
+          }
+
+          if (!sidebarEl) return { frame, sidebarEl: null, width: 0 }
+          const rect = sidebarEl.getBoundingClientRect?.()
+          if (!rect || rect.left > 6 || rect.width < 24 || rect.width > maxAllowedW || rect.height < 160) {
+            return { frame, sidebarEl, width: 0 }
+          }
+          return { frame, sidebarEl, width: Math.max(0, Math.round(rect.right)) }
+        }
+
+        // Standalone / preview fallback (outside DSH AppFrame)
+        const fallbackEl = document.querySelector('[data-dsh-sidebar], aside[data-sidebar], .dsh-mock-sidebar')
+        if (!fallbackEl) return { frame: null, sidebarEl: null, width: 0 }
+        const rect = fallbackEl.getBoundingClientRect?.()
+        if (!rect || rect.left > 6 || rect.width < 24 || rect.width > maxAllowedW || rect.height < 160) {
+          return { frame: null, sidebarEl: fallbackEl, width: 0 }
+        }
+        return { frame: null, sidebarEl: fallbackEl, width: Math.max(0, Math.round(rect.right)) }
+      }
+
+      /**
+       * Compute exact left clearance (in px) for left-aligned titlebar readout & popovers
+       * so they NEVER collide with Windows/Linux `[data-windows-menu]` (应用/编辑),
+       * collapsed sidebar leading buttons, or macOS traffic lights, and align cleanly
+       * with the main workspace edge when the docked sidebar is expanded.
+       */
+      function measureLeftTitlebarClearance(anchorEl) {
+        if (typeof document === 'undefined' || typeof window === 'undefined') return 248
+        const root = document.documentElement
+        const isWin = root.hasAttribute('data-windows-titlebar')
+        const isMac = root.getAttribute('data-platform') === 'darwin'
+        const isFullscreen = root.hasAttribute('data-fullscreen')
+        const winW = window.innerWidth || 1280
+        const gap = 14
+
+        let minSafe = isWin && !isFullscreen
+          ? (root.hasAttribute('data-windows-sidebar-collapsed') ? 200 : 168)
+          : (isMac && !isFullscreen ? 88 : 20)
+
+        // 1) Measure actual Windows/Linux caption menubar (`应用 编辑` / `Application Edit`)
+        const winMenu = document.querySelector('[data-windows-menu]')
+        if (winMenu) {
+          const r = winMenu.getBoundingClientRect?.()
+          if (r && r.width > 0 && r.height > 0 && r.right > 0) {
+            minSafe = Math.max(minSafe, Math.ceil(r.right) + gap)
+          }
+        }
+
+        // 2) Measure any visible titlebar leading controls (sidebar opener / toggle / new session)
+        const leadingNodes = document.querySelectorAll('[data-shell-leading], [data-sidebar-opener], [data-sidebar-toggle]')
+        for (const el of leadingNodes) {
+          const r = el.getBoundingClientRect?.()
+          if (r && r.width > 0 && r.height > 0 && r.top >= -4 && r.top < 48 && r.right < winW * 0.5) {
+            minSafe = Math.max(minSafe, Math.ceil(r.right) + gap)
+          }
+        }
+
+        // 3) When docked sidebar is expanded (not icon rail), flush-align with main workspace edge
+        const side = detectDockedSidebar(anchorEl)
+        if (side.width >= 140) {
+          minSafe = Math.max(minSafe, side.width + 8)
+        }
+
+        return Math.max(16, Math.min(minSafe, Math.max(200, Math.round(winW * 0.45))))
+      }
+
+      function readTitlebarSeamHeight(heightPx) {
+        let titlebarH = 36
+        if (typeof document !== 'undefined' && typeof getComputedStyle === 'function') {
+          const raw = getComputedStyle(document.documentElement).getPropertyValue('--dsh-windows-titlebar-height')
+          const parsed = parseFloat(raw)
+          if (Number.isFinite(parsed) && parsed >= 24 && parsed <= 64) {
+            titlebarH = Math.round(parsed)
+          }
+        }
+        return Math.max(20, Math.min(titlebarH, Math.round(heightPx * 0.48)))
+      }
+
+      function SkyCanvas({ scene, heightPx, opacity, dark, reducedMotion, sidebarCanopy = true }) {
+        const topWrapRef = useRef(null)
+        const topCanvasRef = useRef(null)
+        const sideWrapRef = useRef(null)
+        const sideCanvasRef = useRef(null)
+        const seamY = readTitlebarSeamHeight(heightPx)
 
         useEffect(() => {
-          const canvas = canvasRef.current
-          if (!canvas || !scene) return
-          const ctx = canvas.getContext('2d')
-          if (!ctx) return
+          const topCanvas = topCanvasRef.current
+          const topWrap = topWrapRef.current
+          const sideCanvas = sideCanvasRef.current
+          const sideWrap = sideWrapRef.current
+          if (!topCanvas || !scene) return
+          const topCtx = topCanvas.getContext('2d')
+          if (!topCtx) return
+          const sideCtx = sideCanvas ? sideCanvas.getContext('2d') : null
 
           const spec = scenePresetSpec(scene.scene, dark)
           const skyStops = dark
@@ -3712,341 +4248,969 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
           const prefersReduced = reducedMotion ||
             (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
-          let width = 0
-          let height = heightPx
+          let topWidth = 0
+          let topHeight = heightPx
+          let sideWidth = 0
+          let sideBufW = 420
+          let sideHeight = 0
+          let sideSeedW = 320
           let dpr = Math.min(window.devicePixelRatio || 1, 2)
           let particles = []
           let extras = []
+          let clouds = []
+          let glassDrops = []
           let flashAlpha = 0
+          let flashX = 0.5
+          let flashPulse = 0
           let nextFlashAt = performance.now() + 3400 + Math.random() * 5600
           let shootingStar = null
-          let nextShootAt = performance.now() + 5500 + Math.random() * 7500
+          let nextShootAt = performance.now() + 4500 + Math.random() * 6500
+          let trackedFrame = null
+          let trackedSidebar = null
+          let resizeObs = null
+          let mutObs = null
 
           const rand = (a, b) => a + Math.random() * (b - a)
+
+          function buildCloudCluster(zone, idx, isOvercast) {
+            const isSide = zone === 'side'
+            const layer = idx % 3 // 0 far, 1 mid, 2 near
+            const scale = isSide ? (0.72 + layer * 0.16) : (0.85 + layer * 0.22)
+            const baseRx = (isOvercast ? rand(56, 98) : rand(44, 78)) * scale
+            const baseRy = baseRx * rand(0.24, 0.34)
+            const puffCount = isOvercast ? 6 : 5
+            const puffs = []
+            for (let k = 0; k < puffCount; k++) {
+              const frac = (k / (puffCount - 1)) - 0.5
+              const dome = 1 - Math.abs(frac) * 0.55
+              puffs.push({
+                ox: frac * baseRx * 1.65 + rand(-10, 10),
+                oy: (Math.abs(frac) * 0.42 - 0.16) * baseRy + rand(-4, 4),
+                rx: baseRx * rand(0.42, 0.68) * dome,
+                ry: baseRy * rand(0.72, 1.08) * dome,
+              })
+            }
+            const spanX = baseRx * 1.75
+            return {
+              zone,
+              layer,
+              x: isSide ? rand(-40, sideSeedW + 40) : rand(-80, topWidth + 80),
+              y: isSide
+                ? (layer === 0 ? rand(14, 78) : layer === 1 ? rand(62, Math.min(185, sideHeight * 0.24)) : rand(140, Math.min(310, sideHeight * 0.40)))
+                : rand(8, Math.max(18, topHeight * 0.50)),
+              spanX,
+              spanY: baseRy * 1.4,
+              vx: (0.06 + layer * 0.055) * rand(0.85, 1.2),
+              alpha: isSide
+                ? (isOvercast ? rand(0.22, 0.38) : rand(0.26, 0.44)) * (layer === 2 ? 0.78 : 1)
+                : (isOvercast ? rand(0.26, 0.42) : rand(0.30, 0.48)),
+              puffs,
+            }
+          }
+
+          function createGlassDrop(initial) {
+            const xSpan = Math.max(44, sideSeedW - 22)
+            return {
+              x: rand(14, xSpan),
+              y: initial ? rand(46, Math.max(160, sideHeight * 0.78)) : rand(42, Math.max(120, sideHeight * 0.35)),
+              r: rand(2.0, 3.6),
+              alpha: rand(0.52, 0.84),
+              vy: 0,
+              waitUntil: performance.now() + rand(1200, 9500),
+              sliding: false,
+              slideEndY: 0,
+              trailLen: 0,
+            }
+          }
+
+          function applyWingDomGeometry(nextSideW) {
+            const clamped = sidebarCanopy ? Math.max(0, Math.min(nextSideW, Math.max(0, topWidth - 80))) : 0
+            sideWidth = clamped
+            if (topWrap) {
+              topWrap.style.clipPath = clamped > 0 ? `inset(0 0 0 ${clamped}px)` : ''
+            }
+            if (sideWrap) {
+              sideWrap.style.width = clamped > 0 ? `${clamped}px` : '0px'
+              sideWrap.style.display = clamped > 0 ? 'block' : 'none'
+            }
+          }
+
+          function syncSideCanvasBacking(force) {
+            if (!sideCanvas || !sideCtx) return
+            const nextH = Math.max(240, Math.round(window.innerHeight || 800))
+            const neededW = Math.min(Math.max(420, sideWidth + 24), Math.max(420, Math.round(window.innerWidth || 1200)))
+            const nextDpr = Math.min(window.devicePixelRatio || 1, 2)
+            if (!force && nextH === sideHeight && neededW <= sideBufW && nextDpr === dpr) return
+            sideHeight = nextH
+            sideBufW = neededW
+            dpr = nextDpr
+            sideCanvas.width = Math.round(sideBufW * dpr)
+            sideCanvas.height = Math.round(sideHeight * dpr)
+            sideCanvas.style.width = `${sideBufW}px`
+            sideCanvas.style.height = `${sideHeight}px`
+            sideCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+          }
+
+          function createParticle(zone, initial) {
+            const isSide = zone === 'side'
+            const xMin = isSide ? -10 : (sideWidth > 0 ? sideWidth - 10 : -15)
+            const xMax = isSide ? (sideSeedW + 10) : (topWidth + 20)
+            const ySpan = isSide ? sideHeight : topHeight
+
+            if (spec.mode === 'snow') {
+              const roll = Math.random()
+              const depth = roll < 0.34 ? 0 : roll < 0.82 ? 1 : 2 // 0 far dust, 1 mid crystal, 2 foreground bokeh
+              const isBokeh = spec.bokeh && depth === 2
+              const speedScale = depth === 0 ? 0.58 : depth === 1 ? 1.0 : 1.28
+              return {
+                zone,
+                depth,
+                isBokeh,
+                x: rand(xMin, xMax),
+                y: initial ? rand(-topHeight * 0.2, ySpan) : rand(-14, -4),
+                r: isBokeh ? rand(3.2, 6.2) : (depth === 0 ? rand(0.75, 1.35) : rand(spec.size[0] + 0.6, spec.size[1] + 1.0)),
+                vy: rand(spec.speedY[0], spec.speedY[1]) * speedScale,
+                vx: (spec.windX + rand(-0.18, 0.22)) * (0.7 + depth * 0.22),
+                phase: rand(0, Math.PI * 2),
+                sway: rand(0.22, 0.68),
+                rot: rand(0, Math.PI * 2),
+                vrot: rand(-0.018, 0.018),
+                alpha: isBokeh ? rand(0.18, 0.34) : (depth === 0 ? rand(0.22, 0.44) : rand(0.42, 0.78)),
+                isCrystal: !isBokeh && depth === 1 && spec.crystals && Math.random() < 0.48,
+              }
+            }
+            if (spec.mode === 'rain') {
+              const roll = Math.random()
+              const depth = roll < 0.36 ? 0 : roll < 0.84 ? 1 : 2 // 0 distant mist rain, 1 mid silk, 2 near bright
+              const speedScale = depth === 0 ? 0.68 : depth === 1 ? 1.0 : 1.26
+              const len = rand(spec.length[0], spec.length[1]) * (depth === 0 ? 0.72 : depth === 1 ? 1.0 : 1.22)
+              return {
+                zone,
+                depth,
+                x: rand(xMin - 15, xMax + 30),
+                y: initial ? rand(-topHeight, ySpan) : -len - rand(0, 14),
+                len,
+                lw: depth === 0 ? 0.6 : depth === 1 ? 0.95 : 1.25,
+                vy: rand(spec.speedY[0], spec.speedY[1]) * speedScale,
+                vx: (spec.windX + rand(-0.16, 0.16)) * (0.8 + depth * 0.15),
+                alpha: depth === 0 ? rand(0.18, 0.34) : depth === 1 ? rand(0.36, 0.62) : rand(0.50, 0.76),
+              }
+            }
+            if (spec.mode === 'petals' || spec.mode === 'leaves') {
+              return {
+                zone,
+                x: rand(xMin, xMax),
+                y: initial ? rand(-16, ySpan) : rand(-14, -4),
+                r: spec.osmanthus ? rand(1.6, 2.7) : rand(2.8, 5.0),
+                vy: rand(0.24, 0.68),
+                vx: rand(0.18, 0.58),
+                phase: rand(0, Math.PI * 2),
+                flutter: rand(0, Math.PI * 2),
+                vflutter: rand(0.025, 0.055),
+                rot: rand(0, Math.PI * 2),
+                vrot: rand(-0.028, 0.028),
+                color: spec.colors[Math.floor(Math.random() * spec.colors.length)],
+                alpha: rand(0.36, 0.68),
+              }
+            }
+            if (spec.mode === 'frost' || spec.mode === 'fireflies' || spec.mode === 'sun' || spec.mode === 'stars') {
+              const isHero = (spec.mode === 'stars' || spec.mode === 'frost') && Math.random() < 0.18
+              const isBokeh = spec.mode === 'sun' && Math.random() < 0.36
+              return {
+                zone,
+                isHero,
+                isBokeh,
+                x: rand(Math.max(0, xMin), xMax),
+                y: rand(4, ySpan * 0.90),
+                r: isBokeh ? rand(3.2, 6.4) : (isHero ? rand(1.5, 2.3) : (spec.mode === 'stars' ? rand(0.55, 1.35) : rand(1.1, 2.3))),
+                vx: spec.mode === 'stars' ? 0 : rand(-0.14, 0.24),
+                vy: spec.mode === 'sun' ? rand(-0.18, -0.04) : spec.mode === 'frost' ? rand(0.08, 0.28) : rand(-0.10, 0.10),
+                phase: rand(0, Math.PI * 2),
+                twinkle: rand(0.012, 0.036),
+                alpha: isBokeh ? rand(0.14, 0.28) : rand(0.30, 0.72),
+              }
+            }
+            // Airy suspended mist/atmospheric micro-motes for overcast / cloudy / fog
+            return {
+              zone,
+              x: rand(Math.max(0, xMin), xMax),
+              y: isSide ? rand(8, Math.min(sideHeight * 0.76, 560)) : rand(4, topHeight * 0.82),
+              r: rand(0.8, 1.8),
+              vx: rand(0.06, 0.22),
+              vy: rand(-0.05, 0.06),
+              phase: rand(0, Math.PI * 2),
+              twinkle: rand(0.008, 0.022),
+              alpha: spec.mode === 'fog' ? rand(0.16, 0.36) : rand(0.10, 0.24),
+            }
+          }
+
+          function createExtra(zone, i, kind) {
+            const isSide = zone === 'side'
+            const xMin = isSide ? 0 : Math.max(0, sideWidth)
+            const xMax = isSide ? sideSeedW : topWidth
+            const ySpan = isSide ? sideHeight : topHeight
+            if (kind === 'plum') {
+              return {
+                zone,
+                x: rand(xMin, xMax),
+                y: rand(-16, ySpan),
+                r: rand(2.4, 3.8),
+                vy: rand(0.26, 0.60),
+                vx: rand(0.18, 0.50),
+                rot: rand(0, Math.PI * 2),
+                vrot: rand(-0.026, 0.026),
+                flutter: rand(0, Math.PI * 2),
+                vflutter: rand(0.024, 0.048),
+                phase: rand(0, Math.PI * 2),
+                color: i % 2 === 0 ? '#bd6264' : '#d28688',
+                alpha: rand(0.36, 0.62),
+              }
+            }
+            return {
+              zone,
+              x: rand(xMin, xMax),
+              y: rand(-10, ySpan),
+              r: rand(2.2, 3.4),
+              vy: rand(0.22, 0.52),
+              vx: rand(-0.28, 0.18),
+              rot: rand(0, Math.PI * 2),
+              vrot: rand(-0.024, 0.024),
+              flutter: rand(0, Math.PI * 2),
+              vflutter: rand(0.024, 0.048),
+              phase: rand(0, Math.PI * 2),
+              color: i % 2 === 0 ? '#d8a0ae' : '#9cc8b2',
+              alpha: rand(0.32, 0.56),
+            }
+          }
 
           function seed() {
             particles = []
             extras = []
-            const count = Math.max(10, Math.round((spec.count || 28) * Math.min(1.3, Math.max(0.7, width / 1200))))
+            clouds = []
+            glassDrops = []
+            sideSeedW = Math.max(320, sideWidth)
+            const activeTopSpan = Math.max(240, topWidth - (sidebarCanopy ? sideWidth : 0))
+            const isAtmosphericCloud = spec.mode === 'clouds' || spec.mode === 'overcast' || spec.mode === 'fog'
 
-            if (spec.mode === 'snow') {
-              for (let i = 0; i < count; i++) {
-                particles.push({
-                  x: rand(0, width),
-                  y: rand(-height * 0.2, height),
-                  r: rand(spec.size[0], spec.size[1]),
-                  vy: rand(spec.speedY[0], spec.speedY[1]),
-                  vx: spec.windX + rand(-0.2, 0.25),
-                  phase: rand(0, Math.PI * 2),
-                  sway: rand(0.18, 0.6),
-                  rot: rand(0, Math.PI * 2),
-                  vrot: rand(-0.02, 0.02),
-                  alpha: rand(0.24, 0.68),
-                  isCrystal: spec.crystals && Math.random() < 0.3,
-                })
+            if (spec.mode === 'clouds' || spec.mode === 'overcast') {
+              const isOvercast = spec.mode === 'overcast'
+              const topCloudCount = isOvercast ? 8 : 6
+              for (let i = 0; i < topCloudCount; i++) {
+                clouds.push(buildCloudCluster('top', i, isOvercast))
               }
-              if (spec.plumPetals) {
-                for (let i = 0; i < spec.plumPetals; i++) {
-                  extras.push({
-                    x: rand(0, width),
-                    y: rand(-16, height),
-                    r: rand(2.1, 3.4),
-                    vy: rand(0.28, 0.64),
-                    vx: rand(0.2, 0.55),
-                    rot: rand(0, Math.PI * 2),
-                    vrot: rand(-0.03, 0.03),
-                    phase: rand(0, Math.PI * 2),
-                    color: i % 2 === 0 ? '#bd6264' : '#d28688',
-                    alpha: rand(0.32, 0.56),
-                  })
+              if (sidebarCanopy && sideHeight > 0) {
+                const sideCloudCount = isOvercast ? 5 : 4
+                for (let i = 0; i < sideCloudCount; i++) {
+                  clouds.push(buildCloudCluster('side', i, isOvercast))
                 }
               }
-            } else if (spec.mode === 'rain') {
-              for (let i = 0; i < count; i++) {
-                particles.push({
-                  x: rand(-30, width + 50),
-                  y: rand(-height, height),
-                  len: rand(spec.length[0], spec.length[1]),
-                  vy: rand(spec.speedY[0], spec.speedY[1]),
-                  vx: spec.windX + rand(-0.18, 0.18),
-                  alpha: rand(0.18, 0.46),
-                })
+            } else if (spec.stormCrown) {
+              for (let i = 0; i < 6; i++) {
+                const c = buildCloudCluster('top', i, true)
+                c.y = rand(2, Math.min(20, topHeight * 0.34))
+                c.alpha *= 0.72
+                clouds.push(c)
               }
-              if (spec.softPetals) {
-                for (let i = 0; i < spec.softPetals; i++) {
-                  extras.push({
-                    x: rand(0, width),
-                    y: rand(-10, height),
-                    r: rand(2.0, 3.0),
-                    vy: rand(0.24, 0.54),
-                    vx: rand(-0.3, 0.2),
-                    rot: rand(0, Math.PI * 2),
-                    vrot: rand(-0.025, 0.025),
-                    phase: rand(0, Math.PI * 2),
-                    color: i % 2 === 0 ? '#d8a0ae' : '#9cc8b2',
-                    alpha: rand(0.28, 0.50),
-                  })
+              if (sidebarCanopy && sideHeight > 0) {
+                for (let i = 0; i < 3; i++) {
+                  const c = buildCloudCluster('side', i, true)
+                  c.y = rand(6, 72)
+                  c.alpha *= 0.68
+                  clouds.push(c)
                 }
               }
-            } else if (spec.mode === 'petals' || spec.mode === 'leaves') {
-              for (let i = 0; i < count; i++) {
-                particles.push({
-                  x: rand(0, width),
-                  y: rand(-16, height),
-                  r: spec.osmanthus ? rand(1.4, 2.4) : rand(2.4, 4.6),
-                  vy: rand(0.26, 0.72),
-                  vx: rand(0.2, 0.65),
-                  phase: rand(0, Math.PI * 2),
-                  rot: rand(0, Math.PI * 2),
-                  vrot: rand(-0.035, 0.035),
-                  color: spec.colors[i % spec.colors.length],
-                  alpha: rand(0.30, 0.60),
-                })
+            }
+
+            const baseCount = isAtmosphericCloud ? (spec.mode === 'fog' ? 18 : 12) : (spec.count || 28)
+            const topCount = Math.max(8, Math.round(baseCount * Math.min(1.3, Math.max(0.55, activeTopSpan / 1200))))
+            for (let i = 0; i < topCount; i++) {
+              particles.push(createParticle('top', true))
+            }
+
+            if (sidebarCanopy && sideHeight > 0) {
+              const heightFactor = Math.min(1.25, Math.max(0.65, sideHeight / 820))
+              const widthFactor = Math.min(1.3, Math.max(0.85, sideSeedW / 320))
+              const sideCount = Math.max(10, Math.round(baseCount * (isAtmosphericCloud ? 0.95 : 0.88) * heightFactor * widthFactor))
+              for (let i = 0; i < sideCount; i++) {
+                particles.push(createParticle('side', true))
               }
-            } else if (spec.mode === 'frost' || spec.mode === 'fireflies' || spec.mode === 'sun' || spec.mode === 'stars') {
-              for (let i = 0; i < count; i++) {
-                particles.push({
-                  x: rand(0, width),
-                  y: rand(3, height * 0.88),
-                  r: spec.mode === 'stars' ? rand(0.6, 1.5) : rand(1.0, 2.2),
-                  vx: spec.mode === 'stars' ? 0 : rand(-0.16, 0.28),
-                  vy: spec.mode === 'sun' ? rand(-0.16, -0.04) : spec.mode === 'frost' ? rand(0.10, 0.32) : rand(-0.12, 0.12),
-                  phase: rand(0, Math.PI * 2),
-                  twinkle: rand(0.012, 0.034),
-                  alpha: rand(0.24, 0.64),
-                })
+              if (spec.glassDrops) {
+                for (let i = 0; i < spec.glassDrops; i++) {
+                  glassDrops.push(createGlassDrop(true))
+                }
               }
-            } else {
-              for (let i = 0; i < (spec.count || 7); i++) {
-                particles.push({
-                  x: rand(-120, width + 120),
-                  y: rand(4, height * 0.6),
-                  rx: rand(90, 210),
-                  ry: rand(14, 34),
-                  vx: rand(0.08, 0.24) * (i % 2 === 0 ? 1 : 0.65),
-                  alpha: rand(0.08, 0.18),
-                })
+            }
+
+            if (spec.mode === 'snow' && spec.plumPetals) {
+              for (let i = 0; i < spec.plumPetals; i++) extras.push(createExtra('top', i, 'plum'))
+              if (sidebarCanopy && sideHeight > 0) {
+                const sideExtra = Math.max(2, Math.round(spec.plumPetals * 0.7))
+                for (let i = 0; i < sideExtra; i++) extras.push(createExtra('side', i, 'plum'))
+              }
+            }
+            if (spec.mode === 'rain' && spec.softPetals) {
+              for (let i = 0; i < spec.softPetals; i++) extras.push(createExtra('top', i, 'soft'))
+              if (sidebarCanopy && sideHeight > 0) {
+                const sideExtra = Math.max(2, Math.round(spec.softPetals * 0.7))
+                for (let i = 0; i < sideExtra; i++) extras.push(createExtra('side', i, 'soft'))
               }
             }
           }
 
-          function resize() {
-            const rect = canvas.getBoundingClientRect()
-            width = Math.max(240, Math.round(rect.width || window.innerWidth))
-            height = heightPx
-            dpr = Math.min(window.devicePixelRatio || 1, 2)
-            canvas.width = Math.round(width * dpr)
-            canvas.height = Math.round(height * dpr)
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-            seed()
+          function stepParticles(now) {
+            const hasSide = sidebarCanopy && sideWidth > 0
+            const floorFor = (p) => (hasSide && (p.zone === 'side' || p.x <= sideWidth + 10) ? sideHeight + 10 : topHeight + 10)
+            const respawnX = (zone) => (zone === 'side' ? rand(-12, sideSeedW + 12) : rand(hasSide ? sideWidth - 12 : -15, topWidth + 20))
+
+            for (const c of clouds) {
+              c.x += c.vx
+              if (c.zone === 'side' && hasSide) {
+                if (c.x - c.spanX > sideSeedW + 30) c.x = -c.spanX - 24
+              } else if (c.x - c.spanX > topWidth + 40) {
+                c.x = -c.spanX - 24
+              }
+            }
+
+            if (glassDrops.length > 0 && hasSide) {
+              for (const d of glassDrops) {
+                if (!d.sliding) {
+                  d.trailLen = Math.max(0, d.trailLen - 0.18)
+                  if (now >= d.waitUntil) {
+                    d.sliding = true
+                    d.vy = rand(0.32, 0.78)
+                    d.slideEndY = Math.min(sideHeight - 36, d.y + rand(48, 175))
+                  }
+                } else {
+                  d.y += d.vy
+                  d.x += Math.sin(d.y * 0.06) * 0.12
+                  d.trailLen = Math.min(34, d.trailLen + d.vy * 0.85)
+                  if (d.y >= d.slideEndY || d.y > sideHeight - 28) {
+                    d.sliding = false
+                    d.vy = 0
+                    d.waitUntil = now + rand(2600, 9000)
+                    if (d.y > sideHeight - 54) {
+                      Object.assign(d, createGlassDrop(false))
+                    }
+                  }
+                }
+              }
+            }
+
+            if (spec.mode === 'snow') {
+              for (const p of particles) {
+                p.phase += 0.017
+                p.x += p.vx + Math.sin(p.phase) * p.sway * 0.42 + Math.cos(p.phase * 0.5) * 0.08
+                p.y += p.vy
+                p.rot += p.vrot
+                if (p.y > floorFor(p)) { p.y = -6; p.x = respawnX(p.zone) }
+                if (p.zone === 'side' && p.y > topHeight + 8) {
+                  if (p.x > sideSeedW + 14) p.x = -8
+                  if (p.x < -14) p.x = sideSeedW + 8
+                } else {
+                  if (p.x > topWidth + 12) p.x = hasSide && p.zone === 'top' ? Math.max(-8, sideWidth - 8) : -8
+                  if (p.x < -14) p.x = topWidth + 8
+                }
+              }
+              for (const ep of extras) {
+                ep.phase += 0.022
+                ep.flutter += ep.vflutter || 0.03
+                ep.x += ep.vx + Math.sin(ep.phase) * 0.4
+                ep.y += ep.vy
+                ep.rot += ep.vrot
+                if (ep.y > floorFor(ep)) { ep.y = -6; ep.x = respawnX(ep.zone) }
+                if (ep.zone === 'side' && ep.y > topHeight + 8) {
+                  if (ep.x > sideSeedW + 14) ep.x = -8
+                } else if (ep.x > topWidth + 12) {
+                  ep.x = hasSide && ep.zone === 'top' ? Math.max(-8, sideWidth - 8) : -8
+                }
+              }
+            } else if (spec.mode === 'rain') {
+              for (const p of particles) {
+                p.x += p.vx
+                p.y += p.vy
+                if (p.y > floorFor(p)) { p.y = -p.len; p.x = respawnX(p.zone) + 18 }
+                if (p.zone === 'side' && p.y > topHeight + 8) {
+                  if (p.x < -20) p.x = sideSeedW + 18
+                } else if (p.x < -20) {
+                  p.x = topWidth + 20
+                }
+              }
+              for (const ep of extras) {
+                ep.phase += 0.024
+                ep.flutter += ep.vflutter || 0.03
+                ep.x += ep.vx + Math.sin(ep.phase) * 0.3
+                ep.y += ep.vy
+                ep.rot += ep.vrot
+                if (ep.y > floorFor(ep)) { ep.y = -6; ep.x = respawnX(ep.zone) }
+              }
+            } else if (spec.mode === 'petals' || spec.mode === 'leaves') {
+              for (const p of particles) {
+                p.phase += 0.022
+                p.flutter += p.vflutter || 0.032
+                p.x += p.vx + Math.sin(p.phase) * 0.48
+                p.y += p.vy
+                p.rot += p.vrot
+                if (p.y > floorFor(p)) { p.y = -6; p.x = respawnX(p.zone) }
+                if (p.zone === 'side' && p.y > topHeight + 8) {
+                  if (p.x > sideSeedW + 14) p.x = -10
+                } else if (p.x > topWidth + 12) {
+                  p.x = hasSide && p.zone === 'top' ? Math.max(-10, sideWidth - 10) : -10
+                }
+              }
+            } else {
+              for (const p of particles) {
+                p.phase += p.twinkle || 0.018
+                p.x += p.vx
+                p.y += p.vy
+                const maxY = p.zone === 'side' && hasSide ? sideHeight : topHeight
+                if (p.y > maxY + 5) { p.y = -3; p.x = respawnX(p.zone) }
+                if (p.y < -5) { p.y = maxY - 3; p.x = respawnX(p.zone) }
+                if (p.zone === 'side' && hasSide) {
+                  if (p.x > sideSeedW + 8) p.x = -3
+                  if (p.x < -8) p.x = sideSeedW + 3
+                } else {
+                  if (p.x > topWidth + 5) p.x = hasSide ? Math.max(-3, sideWidth - 3) : -3
+                  if (p.x < -5) p.x = topWidth + 3
+                }
+              }
+              if (spec.mode === 'stars') {
+                if (!shootingStar && now >= nextShootAt) {
+                  shootingStar = {
+                    x: rand(topWidth * 0.28, topWidth * 0.86),
+                    y: rand(5, 18),
+                    vx: -5.4,
+                    vy: 1.55,
+                    life: 1,
+                  }
+                  nextShootAt = now + 7000 + Math.random() * 8500
+                }
+                if (shootingStar) {
+                  shootingStar.x += shootingStar.vx
+                  shootingStar.y += shootingStar.vy
+                  shootingStar.life -= 0.038
+                  if (shootingStar.life <= 0) shootingStar = null
+                }
+              }
+            }
+
+            if (spec.lightning) {
+              if (now >= nextFlashAt) {
+                flashAlpha = 0.24
+                flashPulse = 1
+                flashX = rand(0.18, 0.82)
+                nextFlashAt = now + 4600 + Math.random() * 7200
+              }
+              if (flashAlpha > 0.008) {
+                flashAlpha *= 0.82
+                if (flashPulse === 1 && flashAlpha < 0.07) {
+                  flashAlpha = 0.17
+                  flashPulse = 0
+                }
+              } else {
+                flashAlpha = 0
+              }
+            }
           }
 
-          function drawFrame(now, step) {
+          function drawMistRibbons(ctx, maxX, maxY, now, isSide) {
+            const rgb = spec.mistColor || (dark ? '176, 204, 224' : '255, 255, 255')
+            const coolRgb = spec.color || (dark ? '140, 174, 198' : '128, 162, 184')
+            const sharedBands = [
+              { baseY: 16, amp: 4.5, thickness: 32, speed: 0.75, phase0: 0.3, scale: 1.0, useCool: false },
+              { baseY: 36, amp: 5.5, thickness: 38, speed: -0.58, phase0: 2.2, scale: 0.80, useCool: true },
+            ]
+            const sideOnlyBands = [
+              { baseY: 112, amp: 10.0, thickness: 76, speed: 0.52, phase0: 4.0, scale: 0.68, useCool: false },
+              { baseY: 204, amp: 12.0, thickness: 92, speed: -0.40, phase0: 5.7, scale: 0.48, useCool: true },
+            ]
+            const bands = isSide ? sharedBands.concat(sideOnlyBands) : sharedBands
+            const t = now * 0.00026
+            for (const b of bands) {
+              if (b.baseY - b.thickness > maxY) continue
+              const phase = t * b.speed + b.phase0
+              const halfGrad = b.thickness * 0.65 + b.amp
+              const grad = ctx.createLinearGradient(0, b.baseY - halfGrad, 0, b.baseY + halfGrad)
+              const peakA = (dark ? 0.11 : 0.34) * b.scale
+              const tone = b.useCool ? coolRgb : rgb
+              grad.addColorStop(0, `rgba(${tone}, 0)`)
+              grad.addColorStop(0.48, `rgba(${tone}, ${peakA.toFixed(3)})`)
+              grad.addColorStop(1, `rgba(${tone}, 0)`)
+              ctx.fillStyle = grad
+              ctx.beginPath()
+              const step = 30
+              ctx.moveTo(0, b.baseY - halfGrad)
+              for (let x = 0; x <= maxX + step; x += step) {
+                const wy = b.baseY + Math.sin(x * 0.008 + phase) * b.amp + Math.cos(x * 0.004 - phase * 0.7) * (b.amp * 0.45)
+                ctx.lineTo(x, wy - b.thickness * 0.55)
+              }
+              for (let x = maxX + step; x >= 0; x -= step) {
+                const wy = b.baseY + Math.sin(x * 0.008 + phase) * b.amp + Math.cos(x * 0.004 - phase * 0.7) * (b.amp * 0.45)
+                ctx.lineTo(x, wy + b.thickness * 0.55)
+              }
+              ctx.closePath()
+              ctx.fill()
+            }
+          }
+
+          function drawParticleLayer(ctx, bounds) {
+            const { minX, maxX, minY, maxY, isSide } = bounds
+            const lowerFactor = isSide ? (dark ? 0.90 : 0.86) : 1
+            const alphaMult = (y) => {
+              if (!isSide || y <= seamY) return 1
+              const t = Math.min(1, (y - seamY) / 64)
+              return 1 - t * (1 - lowerFactor)
+            }
+            // Prevent side-pool particles parked beyond a collapsed rail from double-populating the top strip
+            const skipOnTop = (p) => !isSide && sideWidth > 0 && p.zone === 'side' && p.x > sideWidth + 18
+
+            // Draw volumetric sculpted clouds first so precipitation/motes float naturally in front
+            if (clouds.length > 0) {
+              for (const c of clouds) {
+                if (skipOnTop(c)) continue
+                if (c.x + c.spanX < minX || c.x - c.spanX > maxX || c.y + c.spanY < minY || c.y - c.spanY > maxY) continue
+                drawSculptedCloud(ctx, c, dark, spec, alphaMult(c.y))
+              }
+            }
+
+            if (spec.mode === 'snow') {
+              for (const p of particles) {
+                if (skipOnTop(p)) continue
+                if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue
+                const a = p.alpha * alphaMult(p.y)
+                if (p.isBokeh) {
+                  drawBokehOrb(ctx, p.x, p.y, p.r, spec.bokehColor || spec.color, a)
+                } else if (p.isCrystal) {
+                  ctx.strokeStyle = `rgba(${spec.color}, ${a})`
+                  ctx.lineWidth = 0.72
+                  drawSnowCrystal(ctx, p.x, p.y, p.r, p.rot)
+                } else {
+                  const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 0.95)
+                  g.addColorStop(0, `rgba(${spec.color}, ${a})`)
+                  g.addColorStop(1, `rgba(${spec.color}, 0)`)
+                  ctx.fillStyle = g
+                  ctx.beginPath()
+                  ctx.arc(p.x, p.y, p.r * 0.95, 0, Math.PI * 2)
+                  ctx.fill()
+                }
+              }
+              for (const ep of extras) {
+                if (skipOnTop(ep)) continue
+                if (ep.x < minX || ep.x > maxX || ep.y < minY || ep.y > maxY) continue
+                drawPetal(ctx, ep.x, ep.y, ep.r, ep.rot, ep.color, ep.alpha * alphaMult(ep.y), ep.flutter)
+              }
+            } else if (spec.mode === 'rain') {
+              ctx.lineCap = 'round'
+              const tipRgb = spec.tipColor || spec.color
+              for (const p of particles) {
+                if (skipOnTop(p)) continue
+                if (p.x < minX || p.x > maxX || p.y + p.len < minY || p.y > maxY) continue
+                const a = p.alpha * alphaMult(p.y)
+                const x2 = p.x + p.vx * 1.45
+                const y2 = p.y + p.len
+                const rg = ctx.createLinearGradient(p.x, p.y, x2, y2)
+                rg.addColorStop(0, `rgba(${spec.color}, 0)`)
+                rg.addColorStop(0.68, `rgba(${spec.color}, ${a * 0.82})`)
+                rg.addColorStop(1, `rgba(${tipRgb}, ${Math.min(0.95, a * 1.25)})`)
+                ctx.strokeStyle = rg
+                ctx.lineWidth = p.lw || 0.82
+                ctx.beginPath()
+                ctx.moveTo(p.x, p.y)
+                ctx.lineTo(x2, y2)
+                ctx.stroke()
+              }
+              for (const ep of extras) {
+                if (skipOnTop(ep)) continue
+                if (ep.x < minX || ep.x > maxX || ep.y < minY || ep.y > maxY) continue
+                drawPetal(ctx, ep.x, ep.y, ep.r, ep.rot, ep.color, ep.alpha * alphaMult(ep.y), ep.flutter)
+              }
+            } else if (spec.mode === 'petals' || spec.mode === 'leaves') {
+              for (const p of particles) {
+                if (skipOnTop(p)) continue
+                if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue
+                const a = p.alpha * alphaMult(p.y)
+                if (spec.mode === 'leaves' && !spec.osmanthus) {
+                  drawLeaf(ctx, p.x, p.y, p.r, p.rot, p.color, a, p.flutter)
+                } else {
+                  drawPetal(ctx, p.x, p.y, p.r, p.rot, p.color, a, p.flutter)
+                }
+              }
+            } else {
+              for (const p of particles) {
+                if (skipOnTop(p)) continue
+                if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue
+                const pulse = 0.42 + 0.58 * Math.sin(p.phase)
+                const a = p.alpha * pulse * alphaMult(p.y)
+                if (p.isBokeh) {
+                  drawBokehOrb(ctx, p.x, p.y, p.r, spec.glowColor || spec.color, a)
+                } else if (p.isHero) {
+                  drawFourPointStar(ctx, p.x, p.y, p.r, spec.color, a)
+                } else {
+                  ctx.fillStyle = `rgba(${spec.color}, ${a})`
+                  ctx.beginPath()
+                  ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+                  ctx.fill()
+                  if (spec.mode === 'fireflies' || spec.mode === 'frost' || spec.mode === 'sun') {
+                    drawBokehOrb(ctx, p.x, p.y, p.r * 3.0, spec.glowColor || spec.color, a * 0.34)
+                  }
+                }
+              }
+              if (spec.mode === 'stars' && shootingStar) {
+                if (shootingStar.x >= minX - 48 && shootingStar.x <= maxX + 48 && shootingStar.y <= maxY + 24) {
+                  const tx = shootingStar.x - shootingStar.vx * 6.5
+                  const ty = shootingStar.y - shootingStar.vy * 6.5
+                  const mg = ctx.createLinearGradient(shootingStar.x, shootingStar.y, tx, ty)
+                  mg.addColorStop(0, `rgba(255, 255, 255, ${shootingStar.life * 0.88})`)
+                  mg.addColorStop(0.35, `rgba(${spec.color}, ${shootingStar.life * 0.55})`)
+                  mg.addColorStop(1, `rgba(${spec.color}, 0)`)
+                  ctx.strokeStyle = mg
+                  ctx.lineWidth = 1.25
+                  ctx.lineCap = 'round'
+                  ctx.beginPath()
+                  ctx.moveTo(shootingStar.x, shootingStar.y)
+                  ctx.lineTo(tx, ty)
+                  ctx.stroke()
+                }
+              }
+            }
+          }
+
+          function drawTopCanvas(now) {
+            const ctx = topCtx
+            const width = topWidth
+            const height = topHeight
             ctx.clearRect(0, 0, width, height)
 
-            // 1. Subtle desaturated sky wash
+            // 1. Luminous atmospheric sky wash anchored at seamY so titlebar matches sidebar seamlessly
+            const seamStop = Math.max(0.15, Math.min(0.75, seamY / Math.max(1, height)))
             const grad = ctx.createLinearGradient(0, 0, 0, height)
             grad.addColorStop(0, skyStops[0])
-            grad.addColorStop(0.55, skyStops[1])
+            grad.addColorStop(seamStop, skyStops[1])
             grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
             ctx.fillStyle = grad
             ctx.fillRect(0, 0, width, height)
 
-            // 2. Delicate atmospheric glows
+            // 2. Bespoke atmospheric optics (soft feathered glows — zero crude polygons)
+            const breathe = 0.86 + 0.14 * Math.sin(now * 0.00085)
+            if (spec.sunBloom || spec.mode === 'sun' || spec.sunbeams) {
+              const glowRgb = spec.glowColor || spec.color
+              const startX = sideWidth > 0 ? sideWidth + (width - sideWidth) * 0.16 : width * 0.22
+              const spanX = sideWidth > 0 ? (width - sideWidth) * 0.68 : width * 0.56
+              // Warm sunlit sky bloom
+              const bloomX = startX + spanX * 0.15
+              const bg = ctx.createRadialGradient(bloomX, -8, 6, bloomX, -8, Math.max(160, height * 2.4))
+              bg.addColorStop(0, `rgba(${glowRgb}, ${(dark ? 0.18 : 0.34) * breathe})`)
+              bg.addColorStop(0.55, `rgba(${glowRgb}, ${(dark ? 0.06 : 0.12) * breathe})`)
+              bg.addColorStop(1, `rgba(${glowRgb}, 0)`)
+              ctx.fillStyle = bg
+              ctx.fillRect(0, 0, width, height)
+
+              const rays = spec.rays || 3
+              for (let i = 0; i < rays; i++) {
+                const bx = startX + i * (spanX / Math.max(1, rays - 1))
+                drawVolumetricShaft(ctx, bx + 20, height * 0.45, height * 2.4, 24 + i * 4, 0.44, glowRgb, (dark ? 0.11 : 0.18) * breathe)
+              }
+            }
+
+            if (spec.crepuscular) {
+              // Overcast "云隙天光": layered celadon-silver silk stratus + breathing sky-break veil
+              drawOvercastStratus(ctx, width, height, now, dark, false)
+              const drift = Math.sin(now * 0.00035) * 28
+              const cRgb = dark ? '194, 218, 246' : '255, 255, 255'
+              const anchorX = sideWidth > 0 ? sideWidth + (width - sideWidth) * 0.36 : width * 0.42
+              drawVolumetricShaft(ctx, anchorX + drift, height * 0.40, height * 2.6, 48, 0.32, cRgb, (dark ? 0.14 : 0.46) * breathe)
+              drawVolumetricShaft(ctx, anchorX + 190 - drift * 0.6, height * 0.42, height * 2.3, 40, 0.28, cRgb, (dark ? 0.10 : 0.34) * breathe)
+            }
+
+            if (spec.sunPeek) {
+              // Cloudy warm sky-break shimmer peeking softly behind bright cumulus
+              const px = sideWidth > 0 ? sideWidth + (width - sideWidth) * 0.28 : width * 0.34
+              const pg = ctx.createRadialGradient(px, 6, 4, px, 6, height * 1.9)
+              pg.addColorStop(0, dark ? `rgba(214, 232, 255, ${0.14 * breathe})` : `rgba(255, 248, 228, ${0.38 * breathe})`)
+              pg.addColorStop(1, 'rgba(255, 248, 228, 0)')
+              ctx.fillStyle = pg
+              ctx.fillRect(0, 0, width, height)
+            }
+
+            if (spec.milkyWay) {
+              const mx = sideWidth > 0 ? sideWidth + (width - sideWidth) * 0.52 : width * 0.52
+              drawVolumetricShaft(ctx, mx, height * 0.42, Math.max(360, width * 0.65), 26, -0.08, dark ? '164, 186, 244' : '255, 255, 255', dark ? 0.12 : 0.22)
+            }
+
+            if (spec.crescentMoon && sideWidth < 120) {
+              drawCrescentMoon(ctx, Math.max(sideWidth + 46, 76), Math.min(24, height * 0.36), 8.5, dark, 0.92)
+            }
+
             if (spec.moonGlow) {
-              const mx = width * 0.22
-              const mg = ctx.createRadialGradient(mx, 10, 2, mx, 10, height * 1.1)
-              mg.addColorStop(0, dark ? 'rgba(216, 232, 250, 0.12)' : 'rgba(255, 255, 255, 0.26)')
+              const mx = Math.max(sideWidth + 110, width * 0.28)
+              const mg = ctx.createRadialGradient(mx, 10, 2, mx, 10, height * 1.35)
+              mg.addColorStop(0, dark ? 'rgba(216, 232, 250, 0.16)' : 'rgba(255, 255, 255, 0.32)')
               mg.addColorStop(1, 'rgba(216, 232, 250, 0)')
               ctx.fillStyle = mg
               ctx.fillRect(0, 0, width, height)
             }
             if (spec.lanternGlow) {
               const lx = width * 0.78
-              const lg = ctx.createRadialGradient(lx, 10, 2, lx, 10, height * 1.15)
-              lg.addColorStop(0, dark ? 'rgba(236, 174, 92, 0.14)' : 'rgba(220, 152, 68, 0.12)')
+              const lg = ctx.createRadialGradient(lx, 10, 2, lx, 10, height * 1.35)
+              lg.addColorStop(0, dark ? 'rgba(236, 174, 92, 0.18)' : 'rgba(220, 152, 68, 0.16)')
               lg.addColorStop(1, 'rgba(236, 174, 92, 0)')
               ctx.fillStyle = lg
               ctx.fillRect(0, 0, width, height)
             }
-            if (spec.mode === 'sun' || spec.sunbeams) {
-              const rays = spec.rays || 3
-              const pulse = 0.88 + 0.12 * Math.sin(now * 0.001)
-              for (let i = 0; i < rays; i++) {
-                const bx = width * (0.20 + i * (0.60 / Math.max(1, rays - 1)))
-                const rg = ctx.createLinearGradient(bx, 0, bx + 42, height)
-                rg.addColorStop(0, `rgba(${spec.color}, ${(dark ? 0.09 : 0.12) * pulse})`)
-                rg.addColorStop(1, `rgba(${spec.color}, 0)`)
-                ctx.fillStyle = rg
-                ctx.beginPath()
-                ctx.moveTo(bx - 16, 0)
-                ctx.lineTo(bx + 22, 0)
-                ctx.lineTo(bx + 72, height)
-                ctx.lineTo(bx + 10, height)
-                ctx.closePath()
-                ctx.fill()
-              }
+
+            if (spec.frostRim) {
+              const fg = ctx.createLinearGradient(0, 0, 0, 14)
+              fg.addColorStop(0, dark ? 'rgba(216, 238, 255, 0.14)' : 'rgba(255, 255, 255, 0.36)')
+              fg.addColorStop(1, 'rgba(255, 255, 255, 0)')
+              ctx.fillStyle = fg
+              ctx.fillRect(0, 0, width, 14)
             }
 
-            if (spec.lightning && step) {
-              if (now >= nextFlashAt) {
-                flashAlpha = 0.22
-                nextFlashAt = now + 4400 + Math.random() * 7000
-              }
-              if (flashAlpha > 0.008) {
-                ctx.fillStyle = `rgba(216, 230, 250, ${flashAlpha})`
-                ctx.fillRect(0, 0, width, height)
-                flashAlpha *= 0.84
-              }
+            if (spec.mode === 'fog') {
+              drawMistRibbons(ctx, width, height, now, false)
             }
 
-            // 3. Delicate micro-particles
-            if (spec.mode === 'snow') {
-              if (spec.windStreaks) {
-                ctx.strokeStyle = `rgba(${spec.color}, ${dark ? 0.08 : 0.09})`
-                ctx.lineWidth = 0.8
-                const offset = (now * 0.06) % 260
-                ctx.beginPath()
-                for (let sx = -100 + offset; sx < width + 100; sx += 260) {
-                  ctx.moveTo(sx, 7)
-                  ctx.lineTo(sx + 48, 18)
-                }
-                ctx.stroke()
-              }
-              for (const p of particles) {
-                if (step) {
-                  p.phase += 0.018
-                  p.x += p.vx + Math.sin(p.phase) * p.sway * 0.4
-                  p.y += p.vy
-                  p.rot += p.vrot
-                  if (p.y > height + 6) { p.y = -4; p.x = rand(-15, width + 15) }
-                  if (p.x > width + 10) p.x = -8
-                  if (p.x < -12) p.x = width + 8
-                }
-                if (p.isCrystal) {
-                  ctx.strokeStyle = `rgba(${spec.color}, ${p.alpha})`
-                  ctx.lineWidth = 0.72
-                  drawSnowCrystal(ctx, p.x, p.y, p.r, p.rot)
-                } else {
-                  ctx.fillStyle = `rgba(${spec.color}, ${p.alpha})`
-                  ctx.beginPath()
-                  ctx.arc(p.x, p.y, p.r * 0.56, 0, Math.PI * 2)
-                  ctx.fill()
-                }
-              }
-              for (const ep of extras) {
-                if (step) {
-                  ep.phase += 0.022
-                  ep.x += ep.vx + Math.sin(ep.phase) * 0.4
-                  ep.y += ep.vy
-                  ep.rot += ep.vrot
-                  if (ep.y > height + 8) { ep.y = -6; ep.x = rand(0, width) }
-                  if (ep.x > width + 10) ep.x = -8
-                }
-                drawPetal(ctx, ep.x, ep.y, ep.r, ep.rot, ep.color, ep.alpha)
-              }
-            } else if (spec.mode === 'rain') {
+            if (spec.lightning && flashAlpha > 0.008) {
+              // Localized sheet-lightning cloud pocket bloom (realistic, never harsh full-bar strobe)
+              const lx = width * flashX
+              const lg = ctx.createRadialGradient(lx, 6, 4, lx, 10, Math.max(220, width * 0.32))
+              lg.addColorStop(0, `rgba(232, 240, 255, ${flashAlpha * 1.35})`)
+              lg.addColorStop(0.5, `rgba(196, 212, 252, ${flashAlpha * 0.55})`)
+              lg.addColorStop(1, 'rgba(196, 212, 252, 0)')
+              ctx.fillStyle = lg
+              ctx.fillRect(0, 0, width, height)
+            }
+
+            if (spec.mode === 'snow' && spec.windStreaks) {
+              ctx.strokeStyle = `rgba(${spec.color}, ${dark ? 0.08 : 0.10})`
               ctx.lineWidth = 0.8
-              ctx.lineCap = 'round'
-              for (const p of particles) {
-                if (step) {
-                  p.x += p.vx
-                  p.y += p.vy
-                  if (p.y > height + 10) { p.y = -p.len; p.x = rand(-15, width + 60) }
-                  if (p.x < -20) p.x = width + 20
-                }
-                ctx.strokeStyle = `rgba(${spec.color}, ${p.alpha})`
-                ctx.beginPath()
-                ctx.moveTo(p.x, p.y)
-                ctx.lineTo(p.x + p.vx * 1.4, p.y + p.len)
-                ctx.stroke()
+              const offset = (now * 0.055) % 260
+              ctx.beginPath()
+              for (let sx = -100 + offset; sx < width + 100; sx += 260) {
+                ctx.moveTo(sx, 8)
+                ctx.lineTo(sx + 52, 20)
               }
-              for (const ep of extras) {
-                if (step) {
-                  ep.phase += 0.024
-                  ep.x += ep.vx + Math.sin(ep.phase) * 0.3
-                  ep.y += ep.vy
-                  ep.rot += ep.vrot
-                  if (ep.y > height + 8) { ep.y = -6; ep.x = rand(0, width) }
-                }
-                drawPetal(ctx, ep.x, ep.y, ep.r, ep.rot, ep.color, ep.alpha)
+              ctx.stroke()
+            }
+
+            // 3. Sculpted clouds & parallax micro-particles
+            drawParticleLayer(ctx, {
+              minX: Math.max(-24, sideWidth - 24),
+              maxX: width + 24,
+              minY: -24,
+              maxY: height + 24,
+              isSide: false,
+            })
+          }
+
+          function drawSideCanvas(now) {
+            if (!sideCtx || !sidebarCanopy || sideWidth <= 0 || sideHeight <= 0) return
+            const ctx = sideCtx
+            const w = sideWidth
+            const h = sideHeight
+            ctx.clearRect(0, 0, sideBufW, h)
+
+            // 1. Lightweight luminous sky wash: identical across 0..seamY, softly dissolving by ~42% height
+            const washEnd = Math.min(h, Math.max(260, Math.min(400, Math.round(h * 0.44))))
+            const seamStop = Math.max(0.04, Math.min(0.35, seamY / Math.max(1, washEnd)))
+            const midStop = Math.min(0.72, seamStop + (1 - seamStop) * 0.42)
+            const grad = ctx.createLinearGradient(0, 0, 0, washEnd)
+            grad.addColorStop(0, skyStops[0])
+            grad.addColorStop(seamStop, skyStops[1])
+            grad.addColorStop(midStop, scaleRgbaAlpha(skyStops[1], 0.38))
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
+            ctx.fillStyle = grad
+            ctx.fillRect(0, 0, w, washEnd)
+
+            // 2. Bespoke side-window atmosphere (light shafts, moon aureole, mist ribbons, frost rim)
+            const breathe = 0.86 + 0.14 * Math.sin(now * 0.00085)
+            if ((spec.sunBloom || spec.mode === 'sun' || spec.sunbeams) && w >= 120) {
+              const glowRgb = spec.glowColor || spec.color
+              const bg = ctx.createRadialGradient(w * 0.18, 0, 6, w * 0.18, 0, Math.min(260, w * 1.15))
+              bg.addColorStop(0, `rgba(${glowRgb}, ${(dark ? 0.18 : 0.34) * breathe})`)
+              bg.addColorStop(0.55, `rgba(${glowRgb}, ${(dark ? 0.06 : 0.11) * breathe})`)
+              bg.addColorStop(1, `rgba(${glowRgb}, 0)`)
+              ctx.fillStyle = bg
+              ctx.fillRect(0, 0, w, Math.min(h, 300))
+              drawVolumetricShaft(ctx, w * 0.38, 128, 300, 34, 0.56, glowRgb, (dark ? 0.11 : 0.17) * breathe)
+              drawVolumetricShaft(ctx, w * 0.64, 152, 260, 26, 0.52, glowRgb, (dark ? 0.08 : 0.12) * breathe)
+            }
+
+            if (spec.crepuscular && w >= 110) {
+              // Layered Song-celadon silk stratus + diagonal silver sky-break light filtering down upper sidebar
+              drawOvercastStratus(ctx, w, Math.min(h, 360), now, dark, true)
+              const drift = Math.sin(now * 0.00035) * 16
+              const cRgb = dark ? '194, 218, 246' : '255, 255, 255'
+              drawVolumetricShaft(ctx, w * 0.48 + drift, 142, 330, 48, 0.42, cRgb, (dark ? 0.13 : 0.44) * breathe)
+            }
+
+            if (spec.sunPeek && w >= 110) {
+              const pg = ctx.createRadialGradient(w * 0.72, 46, 4, w * 0.72, 46, Math.min(220, w * 0.95))
+              pg.addColorStop(0, dark ? `rgba(214, 232, 255, ${0.13 * breathe})` : `rgba(255, 248, 228, ${0.34 * breathe})`)
+              pg.addColorStop(1, 'rgba(255, 248, 228, 0)')
+              ctx.fillStyle = pg
+              ctx.fillRect(0, 0, w, 260)
+            }
+
+            if (spec.crescentMoon && w >= 140) {
+              drawCrescentMoon(ctx, Math.min(w - 42, Math.max(54, w * 0.78)), 58, 9.5, dark, 0.92)
+            }
+
+            if (spec.frostRim) {
+              const fg = ctx.createLinearGradient(0, 0, 0, 14)
+              fg.addColorStop(0, dark ? 'rgba(216, 238, 255, 0.14)' : 'rgba(255, 255, 255, 0.36)')
+              fg.addColorStop(1, 'rgba(255, 255, 255, 0)')
+              ctx.fillStyle = fg
+              ctx.fillRect(0, 0, w, 14)
+            }
+
+            if (spec.mode === 'fog') {
+              drawMistRibbons(ctx, w, Math.min(h, 420), now, true)
+            }
+
+            if (spec.lightning && flashAlpha > 0.008) {
+              const fg = ctx.createRadialGradient(w * 0.5, 24, 6, w * 0.5, 40, Math.min(h * 0.45, 320))
+              fg.addColorStop(0, `rgba(222, 234, 255, ${flashAlpha * 0.72})`)
+              fg.addColorStop(0.5, `rgba(196, 212, 252, ${flashAlpha * 0.28})`)
+              fg.addColorStop(1, 'rgba(196, 212, 252, 0)')
+              ctx.fillStyle = fg
+              ctx.fillRect(0, 0, w, Math.min(h, 360))
+            }
+
+            // 3. Volumetric clouds + airy full-height weather particles flowing from titlebar down the sidebar
+            drawParticleLayer(ctx, {
+              minX: -24,
+              maxX: w + 24,
+              minY: -24,
+              maxY: h + 24,
+              isSide: true,
+            })
+
+            // 4. Signature "Windowsill" detail: translucent raindrops clinging to the sidebar glass
+            if (glassDrops.length > 0 && w >= 120) {
+              for (const d of glassDrops) {
+                if (d.x > w - 14) continue
+                drawGlassDroplet(ctx, d, dark, 1)
               }
-            } else if (spec.mode === 'petals' || spec.mode === 'leaves') {
-              for (const p of particles) {
-                if (step) {
-                  p.phase += 0.022
-                  p.x += p.vx + Math.sin(p.phase) * 0.48
-                  p.y += p.vy
-                  p.rot += p.vrot
-                  if (p.y > height + 8) { p.y = -6; p.x = rand(-15, width) }
-                  if (p.x > width + 12) p.x = -10
-                }
-                if (spec.mode === 'leaves' && !spec.osmanthus) {
-                  drawLeaf(ctx, p.x, p.y, p.r, p.rot, p.color, p.alpha)
-                } else {
-                  drawPetal(ctx, p.x, p.y, p.r, p.rot, p.color, p.alpha)
-                }
+            }
+
+            // 5. Below the titlebar seam, softly feather rightmost ~10px so canopy kisses chat border cleanly
+            const featherW = Math.min(10, Math.max(4, Math.round(w * 0.14)))
+            if (w > featherW && h > seamY) {
+              ctx.save()
+              ctx.globalCompositeOperation = 'destination-out'
+              const rampH = 16
+              const steps = 4
+              for (let s = 0; s < steps; s++) {
+                const y0 = seamY + (rampH / steps) * s
+                const y1 = seamY + (rampH / steps) * (s + 1)
+                const strength = ((s + 1) / steps) * 0.90
+                const rg = ctx.createLinearGradient(w - featherW, 0, w, 0)
+                rg.addColorStop(0, 'rgba(0, 0, 0, 0)')
+                rg.addColorStop(1, `rgba(0, 0, 0, ${strength.toFixed(2)})`)
+                ctx.fillStyle = rg
+                ctx.fillRect(w - featherW, y0, featherW + 2, y1 - y0 + 0.5)
               }
-            } else if (spec.mode === 'frost' || spec.mode === 'fireflies' || spec.mode === 'sun' || spec.mode === 'stars') {
-              for (const p of particles) {
-                if (step) {
-                  p.phase += p.twinkle
-                  p.x += p.vx
-                  p.y += p.vy
-                  if (p.y > height + 5) { p.y = -3; p.x = rand(0, width) }
-                  if (p.y < -5) { p.y = height - 3; p.x = rand(0, width) }
-                  if (p.x > width + 5) p.x = -3
-                  if (p.x < -5) p.x = width + 3
-                }
-                const pulse = 0.4 + 0.6 * Math.sin(p.phase)
-                const a = p.alpha * pulse
-                ctx.fillStyle = `rgba(${spec.color}, ${a})`
-                ctx.beginPath()
-                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-                ctx.fill()
-                if (spec.mode === 'fireflies' || spec.mode === 'frost') {
-                  ctx.fillStyle = `rgba(${spec.color}, ${a * 0.22})`
-                  ctx.beginPath()
-                  ctx.arc(p.x, p.y, p.r * 2.4, 0, Math.PI * 2)
-                  ctx.fill()
-                }
+              if (h > seamY + rampH) {
+                const fg = ctx.createLinearGradient(w - featherW, 0, w, 0)
+                fg.addColorStop(0, 'rgba(0, 0, 0, 0)')
+                fg.addColorStop(1, 'rgba(0, 0, 0, 0.90)')
+                ctx.fillStyle = fg
+                ctx.fillRect(w - featherW, seamY + rampH, featherW + 2, h - (seamY + rampH))
               }
-              if (spec.mode === 'stars' && step) {
-                if (!shootingStar && now >= nextShootAt) {
-                  shootingStar = { x: rand(width * 0.25, width * 0.85), y: rand(5, 18), vx: -5.2, vy: 1.7, life: 1 }
-                  nextShootAt = now + 8000 + Math.random() * 9000
-                }
-                if (shootingStar) {
-                  ctx.strokeStyle = `rgba(${spec.color}, ${shootingStar.life * 0.65})`
-                  ctx.lineWidth = 1.0
-                  ctx.beginPath()
-                  ctx.moveTo(shootingStar.x, shootingStar.y)
-                  ctx.lineTo(shootingStar.x - shootingStar.vx * 4.5, shootingStar.y - shootingStar.vy * 4.5)
-                  ctx.stroke()
-                  shootingStar.x += shootingStar.vx
-                  shootingStar.y += shootingStar.vy
-                  shootingStar.life -= 0.045
-                  if (shootingStar.life <= 0) shootingStar = null
-                }
-              }
-            } else {
-              for (const c of particles) {
-                if (step) {
-                  c.x += c.vx
-                  if (c.x - c.rx > width + 30) c.x = -c.rx - 15
-                }
-                const cg = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, c.rx)
-                cg.addColorStop(0, `rgba(${spec.color}, ${c.alpha})`)
-                cg.addColorStop(1, `rgba(${spec.color}, 0)`)
-                ctx.fillStyle = cg
-                ctx.beginPath()
-                ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2)
-                ctx.fill()
-              }
+              ctx.restore()
             }
           }
 
+          function drawFrame(now, step) {
+            if (sidebarCanopy && trackedFrame && trackedSidebar) {
+              // Track live CSS grid transitions / drag-resizes at display refresh rate with zero React re-renders
+              if (trackedFrame.hasAttribute('data-animating') || trackedFrame.hasAttribute('data-dragging')) {
+                const probe = detectDockedSidebar(topWrap)
+                if (probe.width !== sideWidth) {
+                  applyWingDomGeometry(probe.width)
+                  if (sideWidth > sideBufW) syncSideCanvasBacking(true)
+                }
+              }
+            }
+            if (step) stepParticles(now)
+            drawTopCanvas(now)
+            drawSideCanvas(now)
+          }
+
+          function refreshSidebarGeometry(redrawStatic) {
+            if (!sidebarCanopy) {
+              trackedFrame = null
+              trackedSidebar = null
+              applyWingDomGeometry(0)
+              if (redrawStatic && prefersReduced) drawFrame(performance.now(), false)
+              return
+            }
+            const prevW = sideWidth
+            const prevSidebar = trackedSidebar
+            const probe = detectDockedSidebar(topWrap)
+            trackedFrame = probe.frame
+            trackedSidebar = probe.sidebarEl
+            applyWingDomGeometry(probe.width)
+            if (sideWidth > 0) {
+              syncSideCanvasBacking(sideWidth > sideBufW)
+              if (sideWidth > sideSeedW) {
+                sideSeedW = Math.max(sideWidth, 320)
+              }
+            }
+            if (trackedSidebar !== prevSidebar && resizeObs) {
+              resizeObs.disconnect()
+              if (trackedFrame) resizeObs.observe(trackedFrame)
+              if (trackedSidebar) resizeObs.observe(trackedSidebar)
+            }
+            if (redrawStatic && prefersReduced && prevW !== sideWidth) {
+              drawFrame(performance.now(), false)
+            }
+          }
+
+          function resize() {
+            const rect = topCanvas.getBoundingClientRect()
+            topWidth = Math.max(240, Math.round(rect.width || window.innerWidth))
+            topHeight = heightPx
+            dpr = Math.min(window.devicePixelRatio || 1, 2)
+            topCanvas.width = Math.round(topWidth * dpr)
+            topCanvas.height = Math.round(topHeight * dpr)
+            topCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+            refreshSidebarGeometry(false)
+            if (sidebarCanopy) syncSideCanvasBacking(true)
+            seed()
+          }
+
           resize()
+
+          // Observe live sidebar resizes, collapses, drawer transitions, and late mounts
+          if (sidebarCanopy && typeof ResizeObserver !== 'undefined') {
+            resizeObs = new ResizeObserver(() => {
+              refreshSidebarGeometry(true)
+            })
+            if (trackedFrame) resizeObs.observe(trackedFrame)
+            if (trackedSidebar) resizeObs.observe(trackedSidebar)
+          }
+          if (sidebarCanopy && typeof MutationObserver !== 'undefined') {
+            const obsTarget = trackedFrame || document.body
+            if (obsTarget) {
+              mutObs = new MutationObserver(() => {
+                refreshSidebarGeometry(true)
+              })
+              mutObs.observe(obsTarget, {
+                attributes: true,
+                attributeFilter: ['data-sidebar-collapsed', 'data-sidebar-drawer', 'data-rightbar-fullscreen', 'data-animating', 'data-dragging'],
+                childList: true,
+              })
+            }
+          }
+
+          let lateCheckTimer = null
+          if (sidebarCanopy && sideWidth === 0) {
+            lateCheckTimer = setTimeout(() => {
+              refreshSidebarGeometry(true)
+            }, 140)
+          }
+
           let rafId = null
           if (prefersReduced) {
             drawFrame(performance.now(), false)
@@ -4064,16 +5228,1492 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
           }
           window.addEventListener('resize', onResize)
           return () => {
+            if (lateCheckTimer !== null) clearTimeout(lateCheckTimer)
             if (rafId !== null) cancelAnimationFrame(rafId)
+            if (resizeObs) resizeObs.disconnect()
+            if (mutObs) mutObs.disconnect()
             window.removeEventListener('resize', onResize)
           }
-        }, [scene?.scene, heightPx, dark, reducedMotion])
+        }, [scene?.scene, heightPx, dark, reducedMotion, sidebarCanopy, seamY])
 
-        return h('div', {
-          className: 'dsh-sw-canopy',
-          style: { height: `${heightPx}px`, opacity },
-          'aria-hidden': true,
-        }, h('canvas', { ref: canvasRef }))
+        return h(React.Fragment, null,
+          h('div', {
+            ref: topWrapRef,
+            className: 'dsh-sw-canopy',
+            style: { height: `${heightPx}px`, opacity, '--dsh-sw-seam-y': `${seamY}px` },
+            'aria-hidden': true,
+          }, h('canvas', { ref: topCanvasRef })),
+          sidebarCanopy
+            ? h('div', {
+              ref: sideWrapRef,
+              className: 'dsh-sw-canopy-side',
+              style: { opacity, display: 'none', '--dsh-sw-seam-y': `${seamY}px` },
+              'aria-hidden': true,
+            }, h('canvas', { ref: sideCanvasRef }))
+            : null,
+        )
+      }
+
+      // -----------------------------------------------------------------------
+      // 「临窗」 (Linchuang) WebGL2 Continuous Physical Atmosphere Engine
+      //   "Paint light and water, never flat tinted overlays."
+      //   - Pass 1: Atmospheric scattering, Kelvin sunlight, komorebi dappled
+      //             foliage, sweeping rain-curtain squalls, mist & cloud shadows
+      //   - Pass 2: Instanced 3-depth physical particles (Marshall-Palmer /
+      //             Atlas raindrops, sunlit dust motes, temp-driven snow, stars)
+      //   - Pass 3: Sidebar windowpane droplets & wind-sheared glass streaks
+      //   - Auto-falls back cleanly to Classic SkyCanvas if WebGL2 unavailable.
+      // -----------------------------------------------------------------------
+      const LINCHUANG_FACING_DEG = { north: 0, east: 90, south: 180, west: 270 }
+      const LINCHUANG_INTENSITY_SCALE = { subtle: 0.65, balanced: 1.0, rich: 1.38 }
+
+      const LINCHUANG_LAB_PRESETS = [
+        {
+          id: 'breeze-drizzle',
+          label: '微风细雨 · 2级',
+          atmos: { rainRate: 0.7, snowRate: 0, windSpeed: 2.0, windGust: 2.8, windDir: 105, cloudCover: 90, visibility: 11000, temp: 16, humidity: 86, thunder: false, sun: { altitude: 24, azimuth: 145 }, moon: { phase: 0.25, illumination: 0.5 } },
+        },
+        {
+          id: 'slanted-rain',
+          label: '斜风中雨 · 5级',
+          atmos: { rainRate: 5.5, snowRate: 0, windSpeed: 8.8, windGust: 13.0, windDir: 95, cloudCover: 96, visibility: 6500, temp: 14, humidity: 92, thunder: false, sun: { altitude: 22, azimuth: 150 }, moon: { phase: 0.25, illumination: 0.5 } },
+        },
+        {
+          id: 'gale-downpour',
+          label: '瓢泼骤雨 · 8级',
+          atmos: { rainRate: 26, snowRate: 0, windSpeed: 18.5, windGust: 27.5, windDir: 90, cloudCover: 100, visibility: 2200, temp: 13, humidity: 97, thunder: true, sun: { altitude: 18, azimuth: 155 }, moon: { phase: 0.25, illumination: 0.5 } },
+        },
+        {
+          id: 'morning-sun',
+          label: '晨光微风 · 9点',
+          atmos: { rainRate: 0, snowRate: 0, windSpeed: 2.2, windGust: 3.1, windDir: 120, cloudCover: 8, visibility: 20000, temp: 21, humidity: 48, thunder: false, sun: { altitude: 24, azimuth: 116 }, moon: { phase: 0.25, illumination: 0.5 } },
+        },
+        {
+          id: 'afternoon-sun',
+          label: '午后暖阳 · 15点',
+          atmos: { rainRate: 0, snowRate: 0, windSpeed: 3.4, windGust: 4.8, windDir: 220, cloudCover: 12, visibility: 20000, temp: 25, humidity: 42, thunder: false, sun: { altitude: 34, azimuth: 234 }, moon: { phase: 0.25, illumination: 0.5 } },
+        },
+        {
+          id: 'golden-hour',
+          label: '日落琥珀 · 18点',
+          atmos: { rainRate: 0, snowRate: 0, windSpeed: 2.6, windGust: 3.6, windDir: 250, cloudCover: 16, visibility: 18000, temp: 20, humidity: 50, thunder: false, sun: { altitude: 6, azimuth: 256 }, moon: { phase: 0.25, illumination: 0.5 } },
+        },
+      ]
+
+      const LINCHUANG_BG_VS = `#version 300 es
+precision highp float;
+void main() {
+  vec2 pos = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
+  gl_Position = vec4(pos, 0.0, 1.0);
+}
+`
+
+      const LINCHUANG_BG_FS = `#version 300 es
+precision highp float;
+
+uniform vec2 uCanvasSize;
+uniform vec2 uGlobalSize;
+uniform float uDpr;
+uniform float uTime;
+uniform float uDark;
+uniform float uIsSide;
+uniform float uTopHeight;
+uniform float uSeamY;
+uniform float uSideWidth;
+uniform float uIntensity;
+
+uniform float uRainRate;
+uniform float uSnowRate;
+uniform float uWindSpeed;
+uniform float uWindScreenX;
+uniform float uWindGust;
+uniform float uCloudCover;
+uniform float uVisibility;
+uniform float uSunAlt;
+uniform float uSunRelX;
+uniform float uSunDirect;
+uniform float uMoonIllum;
+uniform float uThunderFlash;
+uniform float uRainTilt;
+
+out vec4 fragColor;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm3(vec2 p) {
+  float v = 0.0;
+  float amp = 0.52;
+  mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+  for (int i = 0; i < 3; i++) {
+    v += amp * vnoise(p);
+    p = rot * p * 2.03 + vec2(17.1, 31.7);
+    amp *= 0.5;
+  }
+  return v;
+}
+
+void main() {
+  // Global CSS coordinate (x right, y down from top of window)
+  vec2 pos = vec2(gl_FragCoord.x / uDpr, (uCanvasSize.y - gl_FragCoord.y) / uDpr);
+
+  // Seam-identical vertical envelope for 0..uSeamY, branching smoothly below into sidebar edge-dense falloff
+  float topNormY = clamp(pos.y / max(1.0, uTopHeight), 0.0, 1.0);
+  float topEnv = pow(1.0 - topNormY, 1.15);
+
+  float belowSeam = smoothstep(uSeamY - 2.0, uSeamY + 30.0, pos.y);
+  float env = topEnv;
+  float sideOnly = 0.0;
+  if (uIsSide > 0.5) {
+    float sideFracX = clamp(pos.x / max(1.0, uSideWidth), 0.0, 1.0);
+    float sideFracY = clamp(pos.y / max(1.0, uGlobalSize.y), 0.0, 1.0);
+    float sideVert = 1.0 - smoothstep(0.08, 0.88, sideFracY);
+    float sideHoriz = mix(1.0, 0.34, smoothstep(0.0, 1.0, sideFracX));
+    float rightFeather = 1.0 - smoothstep(max(0.0, uSideWidth - 11.0), max(1.0, uSideWidth), pos.x);
+    float sideEnv = mix(topEnv, max(topEnv * 0.86, sideVert * sideHoriz * 0.96), belowSeam);
+    env = sideEnv * mix(1.0, rightFeather, belowSeam);
+    sideOnly = belowSeam * rightFeather * sideVert;
+  }
+
+  if (env < 0.002) {
+    fragColor = vec4(0.0);
+    return;
+  }
+
+  // Continuous atmospheric state weights
+  float dayAmt = smoothstep(-7.0, 11.0, uSunAlt);
+  float twilightAmt = smoothstep(-10.0, 0.0, uSunAlt) * (1.0 - smoothstep(2.0, 16.0, uSunAlt));
+  float rainAmt = smoothstep(0.0, 0.65, uRainRate);
+  float snowAmt = smoothstep(0.0, 0.20, uSnowRate);
+  float precipAmt = clamp(max(rainAmt, snowAmt), 0.0, 1.0);
+  float clearness = clamp(1.0 - uCloudCover * 0.80, 0.0, 1.0) * (1.0 - precipAmt * 0.92);
+  float sunVis = dayAmt * clearness;
+
+  vec3 col = vec3(0.0);
+  float alpha = 0.0;
+
+  // =========================================================================
+  // 1. SUNLIGHT RECIPE — real azimuth, Kelvin temperature, shafts & komorebi
+  // =========================================================================
+  if (sunVis > 0.01 || twilightAmt * (1.0 - precipAmt) > 0.02) {
+    float goldenT = 1.0 - smoothstep(3.0, 22.0, uSunAlt);
+    float noonT = smoothstep(32.0, 58.0, uSunAlt);
+
+    // Kelvin sunlight palette (2800K honey-amber -> 4500K warm ivory-gold -> 5800K crisp noon)
+    vec3 warmSun = (uDark > 0.5)
+      ? mix(mix(vec3(1.00, 0.82, 0.50), vec3(0.96, 0.90, 0.76), noonT), vec3(1.00, 0.62, 0.28), goldenT)
+      : mix(mix(vec3(1.00, 0.83, 0.50), vec3(0.99, 0.90, 0.70), noonT), vec3(1.00, 0.66, 0.30), goldenT);
+
+    // Cool sky ambient counter-tone (creates luminous warmth via simultaneous contrast, never flat yellow)
+    vec3 coolSky = (uDark > 0.5)
+      ? mix(vec3(0.18, 0.36, 0.58), vec3(0.32, 0.24, 0.42), goldenT * 0.65)
+      : mix(vec3(0.56, 0.77, 0.95), vec3(0.76, 0.73, 0.86), goldenT * 0.60);
+
+    // True solar source along window axis (morning left, noon center, afternoon right for south window)
+    float sunX = uGlobalSize.x * (0.5 + uSunRelX * 0.44);
+    float sunY = -uTopHeight * 0.42;
+    float directBoost = 0.72 + 0.28 * clamp(uSunDirect, 0.0, 1.0);
+
+    // Broad directional daylight gradient across the window frame
+    vec2 dSun = vec2((pos.x - sunX) / max(320.0, uGlobalSize.x * 0.62), (pos.y - sunY) / max(180.0, uGlobalSize.y * 0.52));
+    float sunHalo = exp(-dot(dSun, dSun) * 1.45);
+    float farSky = clamp(1.0 - sunHalo * 0.85, 0.0, 1.0);
+
+    // Soft slanted atmospheric light shafts along solar angle (zero harsh polygon rays)
+    float beamSlope = -uSunRelX * mix(0.88, 0.22, noonT);
+    float rayX = (pos.x - sunX) - pos.y * beamSlope;
+    float drift = uTime * (0.04 + clamp(uWindSpeed, 0.0, 12.0) * 0.004);
+    float shaftNoise = fbm3(vec2(rayX * 0.0038, drift * 0.45 + pos.y * 0.0008));
+    float shafts = smoothstep(0.38, 0.82, shaftNoise) * exp(-abs(rayX) / max(240.0, uGlobalSize.x * 0.46));
+    float shaftFadeY = exp(-pos.y / max(180.0, uGlobalSize.y * 0.48));
+    shafts *= shaftFadeY;
+
+    // Combine cool sky ambient + warm directional window light
+    float baseA = (uDark > 0.5)
+      ? (0.14 * farSky + 0.34 * sunHalo + 0.22 * shafts)
+      : (0.18 * farSky + 0.36 * sunHalo + 0.24 * shafts);
+    vec3 sunCol = mix(coolSky, warmSun, clamp(sunHalo * 0.85 + shafts * 0.62 + goldenT * 0.22, 0.0, 1.0));
+
+    // Komorebi (dappled sunlit foliage light & whisper-soft leaf shade) projected on sidebar & upper edge
+    float komoMask = clamp(sideOnly * 1.25 + (1.0 - belowSeam) * sunHalo * 0.52, 0.0, 1.0);
+    if (komoMask > 0.01) {
+      float wSpd = clamp(uWindSpeed, 0.0, 14.0);
+      float swayFreq = 0.48 + wSpd * 0.16;
+      float swayAmp = 4.5 + wSpd * 2.5;
+      // Skew canopy coordinates along solar ray slope so leaf shadows slant with the sun
+      vec2 kPos = vec2(pos.x - pos.y * beamSlope * 0.52, pos.y * 0.72);
+      vec2 sway1 = vec2(sin(uTime * swayFreq + pos.y * 0.008), cos(uTime * swayFreq * 0.73 + pos.x * 0.010)) * swayAmp;
+      vec2 sway2 = vec2(cos(uTime * swayFreq * 1.27 - pos.y * 0.012), sin(uTime * swayFreq * 0.91 + pos.x * 0.015)) * (swayAmp * 0.62);
+      float c1 = fbm3((kPos + sway1) * 0.0155);
+      float c2 = vnoise((kPos + sway2) * 0.036 + vec2(9.4, 3.1));
+      float canopy = c1 * 0.66 + c2 * 0.34;
+
+      // Warm sunlit openings between leaves + delicate cool-sage dappled shade intervals
+      float aperture = smoothstep(0.47, 0.73, canopy) * komoMask;
+      float leafShade = smoothstep(0.45, 0.20, canopy) * komoMask;
+
+      vec3 komoLight = (uDark > 0.5)
+        ? mix(warmSun, vec3(1.00, 0.94, 0.76), 0.42)
+        : mix(warmSun, vec3(1.00, 0.88, 0.54), 0.40);
+      vec3 komoShadow = (uDark > 0.5)
+        ? vec3(0.08, 0.14, 0.22)
+        : vec3(0.38, 0.50, 0.58);
+
+      float apA = aperture * ((uDark > 0.5) ? 0.25 : 0.27);
+      float shA = leafShade * ((uDark > 0.5) ? 0.06 : 0.085);
+      vec3 kMixCol = (sunCol * baseA + komoLight * apA + komoShadow * shA) / max(0.001, baseA + apA + shA);
+      sunCol = kMixCol;
+      baseA = baseA + apA + shA;
+    }
+
+    float wSun = max(sunVis, twilightAmt * (1.0 - precipAmt) * 0.65) * directBoost;
+    col += sunCol * (baseA * wSun);
+    alpha += baseA * wSun;
+  }
+
+  // =========================================================================
+  // 2. CLOUDY / OVERCAST DIFFUSED SKYLIGHT — celadon-pearl, moving cloud shadows
+  // =========================================================================
+  float overcastAmt = dayAmt * smoothstep(0.22, 0.85, uCloudCover) * (1.0 - precipAmt * 0.88);
+  if (overcastAmt > 0.01) {
+    float driftX = uWindScreenX * 4.5 * uTime;
+    float cWave1 = fbm3(vec2((pos.x - driftX) * 0.0032, pos.y * 0.0068 + uTime * 0.012));
+    float cWave2 = vnoise(vec2((pos.x - driftX * 1.45) * 0.0075, pos.y * 0.011 - uTime * 0.018));
+    float cloudLuma = smoothstep(0.26, 0.78, cWave1 * 0.68 + cWave2 * 0.32);
+
+    vec3 darkCloud = (uDark > 0.5) ? vec3(0.14, 0.23, 0.35) : vec3(0.56, 0.69, 0.80);
+    vec3 silverBreak = (uDark > 0.5) ? vec3(0.32, 0.45, 0.60) : vec3(0.84, 0.90, 0.95);
+    vec3 ocCol = mix(darkCloud, silverBreak, cloudLuma);
+    float ocA = mix((uDark > 0.5) ? 0.22 : 0.19, (uDark > 0.5) ? 0.30 : 0.26, cloudLuma) * overcastAmt;
+
+    col += ocCol * ocA;
+    alpha += ocA;
+  }
+
+  // =========================================================================
+  // 3. RAIN RECIPE — mineral cool air, distant mist wash, sweeping rain curtains
+  // =========================================================================
+  if (rainAmt > 0.005) {
+    float heavyT = smoothstep(1.5, 22.0, uRainRate);
+    float visHaze = smoothstep(14000.0, 1800.0, uVisibility);
+    float windT = smoothstep(2.0, 15.0, uWindSpeed);
+
+    // Base rainy sky light: mineral celadon-slate (Garden of Words tone — never muddy grey)
+    vec3 rainTop = (uDark > 0.5)
+      ? mix(vec3(0.13, 0.24, 0.36), vec3(0.11, 0.20, 0.32), heavyT)
+      : mix(vec3(0.54, 0.68, 0.80), vec3(0.45, 0.59, 0.71), heavyT);
+    vec3 rainMist = (uDark > 0.5)
+      ? vec3(0.24, 0.35, 0.47)
+      : vec3(0.82, 0.88, 0.93);
+
+    // Distant atmospheric whitening / humidity haze (scales with downpour & low visibility)
+    float mistAmt = clamp(heavyT * 0.68 + visHaze * 0.42, 0.0, 1.0);
+    float mistProfile = mix(0.45, 1.0, smoothstep(0.0, 1.0, topNormY * 0.85 + sideOnly * 0.55));
+    vec3 rainBaseCol = mix(rainTop, rainMist, mistAmt * 0.52 * mistProfile);
+    float rainBaseA = mix((uDark > 0.5) ? 0.24 : 0.19, (uDark > 0.5) ? 0.38 : 0.30, heavyT * 0.75 + visHaze * 0.25);
+
+    // Sweeping rain-curtain squall bands (the optical backbone of downpour / 瓢泼感)
+    float squallWeight = smoothstep(1.6, 18.0, uRainRate) * (0.38 + 0.62 * windT);
+    if (squallWeight > 0.01) {
+      float sTilt = sin(uRainTilt);
+      float cTilt = cos(uRainTilt);
+      float across = pos.x * cTilt - pos.y * sTilt;
+      float along = pos.x * sTilt + pos.y * cTilt;
+
+      // Gusting advection wave so curtains surge & relax organically
+      float gustAdv = uWindScreenX * 18.0 * uTime + sin(uTime * 0.58) * (16.0 + uWindGust * 2.2);
+      float fallAdv = uTime * (190.0 + uRainRate * 10.0);
+
+      float bandMacro = fbm3(vec2((across - gustAdv) * 0.0042, (along - fallAdv * 0.28) * 0.0009));
+      float bandFine = vnoise(vec2((across - gustAdv * 1.35) * 0.044, (along - fallAdv * 0.95) * 0.0048));
+      float curtain = smoothstep(0.36, 0.78, bandMacro) * (0.55 + 0.45 * smoothstep(0.28, 0.82, bandFine));
+
+      vec3 curtainCol = (uDark > 0.5)
+        ? vec3(0.56, 0.73, 0.88)
+        : vec3(0.36, 0.53, 0.68);
+      float curtainA = curtain * squallWeight * ((uDark > 0.5) ? 0.24 : 0.24);
+      rainBaseCol = (rainBaseCol * rainBaseA + curtainCol * curtainA) / max(0.001, rainBaseA + curtainA);
+      rainBaseA += curtainA;
+    }
+
+    // Subtle glass condensation sheen along the outer-left edge of sidebar in heavy rain
+    if (sideOnly > 0.01 && heavyT > 0.05) {
+      float edgeWet = (1.0 - smoothstep(0.0, uSideWidth * 0.62, pos.x)) * sideOnly * heavyT;
+      float wetTex = vnoise(vec2(pos.x * 0.035, pos.y * 0.018 - uTime * 0.22));
+      float wetA = edgeWet * (0.04 + 0.06 * wetTex);
+      vec3 wetCol = (uDark > 0.5) ? vec3(0.48, 0.66, 0.84) : vec3(0.76, 0.85, 0.92);
+      rainBaseCol = (rainBaseCol * rainBaseA + wetCol * wetA) / max(0.001, rainBaseA + wetA);
+      rainBaseA += wetA;
+    }
+
+    // Internal cloud lightning glow (localized soft bloom inside upper clouds, never blinding)
+    if (uThunderFlash > 0.001) {
+      vec2 lPos = vec2(pos.x - uGlobalSize.x * 0.34, pos.y - 12.0);
+      float lGlow = exp(-dot(lPos / vec2(320.0, 96.0), lPos / vec2(320.0, 96.0)));
+      vec3 lCol = (uDark > 0.5) ? vec3(0.84, 0.91, 1.00) : vec3(0.95, 0.97, 1.00);
+      float lA = lGlow * uThunderFlash * ((uDark > 0.5) ? 0.34 : 0.24);
+      rainBaseCol = (rainBaseCol * rainBaseA + lCol * lA) / max(0.001, rainBaseA + lA);
+      rainBaseA += lA;
+    }
+
+    col += rainBaseCol * (rainBaseA * rainAmt);
+    alpha += rainBaseA * rainAmt;
+  }
+
+  // =========================================================================
+  // 4. SNOW & NIGHT & FOG CONTINUOUS SUPPORT
+  // =========================================================================
+  if (snowAmt > 0.005) {
+    vec3 snowCol = (uDark > 0.5) ? vec3(0.22, 0.34, 0.50) : vec3(0.68, 0.80, 0.92);
+    float frostRim = (1.0 - smoothstep(0.0, 8.0, pos.y)) * ((uDark > 0.5) ? 0.16 : 0.18);
+    float sA = ((uDark > 0.5) ? 0.26 : 0.20) + frostRim;
+    col += mix(snowCol, vec3(0.92, 0.96, 1.00), clamp(frostRim * 3.0, 0.0, 1.0)) * (sA * snowAmt);
+    alpha += sA * snowAmt;
+  }
+
+  float nightAmt = (1.0 - dayAmt) * (1.0 - rainAmt * 0.65) * (1.0 - snowAmt * 0.55);
+  if (nightAmt > 0.01) {
+    vec3 nightCol = (uDark > 0.5) ? vec3(0.11, 0.19, 0.36) : vec3(0.32, 0.44, 0.64);
+    float moonX = (uSideWidth > 100.0) ? uSideWidth * 0.72 : uGlobalSize.x * 0.24;
+    vec2 dMoon = (pos - vec2(moonX, 34.0)) / vec2(150.0, 95.0);
+    float moonGlow = exp(-dot(dMoon, dMoon) * 1.6) * (0.35 + 0.65 * uMoonIllum) * (1.0 - uCloudCover * 0.7);
+    vec3 nCol = mix(nightCol, vec3(0.76, 0.87, 1.00), clamp(moonGlow * 0.75, 0.0, 1.0));
+    float nA = (((uDark > 0.5) ? 0.26 : 0.17) + moonGlow * ((uDark > 0.5) ? 0.20 : 0.12)) * nightAmt;
+    col += nCol * nA;
+    alpha += nA;
+  }
+
+  float fogAmt = smoothstep(4200.0, 500.0, uVisibility) * (1.0 - rainAmt * 0.75);
+  if (fogAmt > 0.01) {
+    float fWave = fbm3(vec2((pos.x - uTime * (8.0 + uWindScreenX * 2.5)) * 0.005, pos.y * 0.012));
+    vec3 fCol = (uDark > 0.5) ? vec3(0.38, 0.47, 0.56) : vec3(0.78, 0.84, 0.89);
+    float fA = smoothstep(0.24, 0.80, fWave) * ((uDark > 0.5) ? 0.24 : 0.22) * fogAmt;
+    col += fCol * fA;
+    alpha += fA;
+  }
+
+  // Final premultiplied output modulated by spatial envelope and intensity/focus breathing
+  float finalA = clamp(alpha * env * uIntensity, 0.0, 0.82);
+  vec3 finalRgb = (alpha > 0.0001) ? clamp(col / alpha, 0.0, 1.0) : vec3(0.0);
+  fragColor = vec4(finalRgb * finalA, finalA);
+}
+`
+
+      // Pass 2: Instanced physical particles (raindrops, sunlit dust, snow, night stars)
+      const LINCHUANG_PARTICLE_VS = `#version 300 es
+precision highp float;
+
+layout(location = 0) in vec2 aQuad;
+layout(location = 1) in vec2 aPos;
+layout(location = 2) in vec2 aDir;
+layout(location = 3) in vec2 aSize;
+layout(location = 4) in vec3 aMeta;
+
+uniform vec2 uCanvasSize;
+uniform float uDpr;
+
+out vec2 vUv;
+out vec2 vGlobalPos;
+out vec3 vMeta;
+
+void main() {
+  vec2 cssCanvas = uCanvasSize / uDpr;
+  float kind = aMeta.y;
+  vec2 p;
+  if (kind < 0.5) {
+    // Oriented raindrop streak: aDir is unit fall vector, aSize.x = half-width, aSize.y = length
+    vec2 fwd = aDir;
+    vec2 right = vec2(-fwd.y, fwd.x);
+    p = aPos + right * (aQuad.x * aSize.x) + fwd * ((aQuad.y - 0.5) * aSize.y);
+  } else {
+    // Circular soft particle (dust mote / snowflake / star)
+    p = aPos + aQuad * aSize.x;
+  }
+  vec2 ndc = vec2((p.x / max(1.0, cssCanvas.x)) * 2.0 - 1.0, 1.0 - (p.y / max(1.0, cssCanvas.y)) * 2.0);
+  gl_Position = vec4(ndc, 0.0, 1.0);
+  vUv = aQuad;
+  vGlobalPos = p;
+  vMeta = aMeta;
+}
+`
+
+      const LINCHUANG_PARTICLE_FS = `#version 300 es
+precision highp float;
+
+in vec2 vUv;
+in vec2 vGlobalPos;
+in vec3 vMeta;
+
+uniform vec2 uGlobalSize;
+uniform float uDark;
+uniform float uIsSide;
+uniform float uTopHeight;
+uniform float uSeamY;
+uniform float uSideWidth;
+uniform float uIntensity;
+uniform vec3 uSunWarmColor;
+
+out vec4 fragColor;
+
+void main() {
+  float alpha = vMeta.x;
+  float kind = vMeta.y;
+  float softness = vMeta.z;
+
+  // Spatial seam-safe envelope for particles (particles flow down the full sidebar!)
+  float mask = 1.0;
+  if (uIsSide > 0.5) {
+    float belowSeam = smoothstep(uSeamY - 2.0, uSeamY + 18.0, vGlobalPos.y);
+    float rightFeather = 1.0 - smoothstep(max(0.0, uSideWidth - 11.0), max(1.0, uSideWidth), vGlobalPos.x);
+    float botFeather = 1.0 - smoothstep(uGlobalSize.y * 0.78, uGlobalSize.y * 0.99, vGlobalPos.y);
+    mask = mix(1.0, rightFeather, belowSeam) * botFeather;
+  } else {
+    float topBot = 1.0 - smoothstep(uTopHeight * 0.58, uTopHeight, vGlobalPos.y);
+    mask = topBot;
+  }
+  if (mask < 0.01) discard;
+
+  vec3 rgb = vec3(1.0);
+  float shape = 0.0;
+
+  if (kind < 0.5) {
+    // Physical raindrop streak: Gaussian cross-section + tapered teardrop tail -> luminous refractive tip
+    float along = clamp(vUv.y * 0.5 + 0.5, 0.0, 1.0); // 0 = top tail, 1 = leading bottom nose
+    float widthTaper = mix(0.28, 1.0, pow(along, 0.65));
+    float dCross = abs(vUv.x) / max(0.15, widthTaper);
+    float core = exp(-dCross * dCross * mix(5.2, 2.1, softness));
+    float tail = smoothstep(0.0, 0.52, along) * (1.0 - smoothstep(0.90, 1.0, along));
+    shape = core * tail;
+    if (shape < 0.015) discard;
+
+    // Leading refractive highlight near the tip of the drop
+    float tipGlint = smoothstep(0.62, 0.95, along) * exp(-dCross * dCross * 7.5);
+    if (uDark > 0.5) {
+      rgb = mix(vec3(0.64, 0.82, 0.96), vec3(0.95, 0.99, 1.00), tipGlint * 0.78);
+    } else {
+      rgb = mix(vec3(0.18, 0.34, 0.50), vec3(0.74, 0.86, 0.95), tipGlint * 0.42);
+    }
+  } else if (kind < 1.5) {
+    // Sunlit dust mote / bokeh orb
+    float r = length(vUv);
+    if (r > 1.0) discard;
+    shape = exp(-r * r * mix(3.6, 1.9, softness)) * (1.0 - smoothstep(0.75, 1.0, r));
+    rgb = (uDark > 0.5)
+      ? mix(uSunWarmColor, vec3(1.0, 0.97, 0.88), 0.58)
+      : mix(uSunWarmColor, vec3(0.95, 0.66, 0.24), 0.48);
+  } else if (kind < 2.5) {
+    // Snowflake: cold powder = crisp glint; wet snow = soft round puff
+    float r = length(vUv);
+    if (r > 1.0) discard;
+    shape = exp(-r * r * mix(4.6, 2.0, softness)) * (1.0 - smoothstep(0.72, 1.0, r));
+    rgb = (uDark > 0.5) ? vec3(0.90, 0.95, 1.00) : vec3(0.42, 0.56, 0.70);
+  } else {
+    // Night star with delicate cross-diffraction
+    float r = length(vUv);
+    if (r > 1.0) discard;
+    float core = exp(-r * r * 14.0);
+    float crossD = (exp(-abs(vUv.x) * 14.0) * exp(-abs(vUv.y) * 3.4) + exp(-abs(vUv.y) * 14.0) * exp(-abs(vUv.x) * 3.4)) * 0.36;
+    shape = clamp(core + crossD * softness, 0.0, 1.0) * (1.0 - smoothstep(0.8, 1.0, r));
+    rgb = (uDark > 0.5) ? vec3(0.88, 0.93, 1.00) : vec3(0.46, 0.58, 0.76);
+  }
+
+  float a = clamp(alpha * shape * mask * uIntensity, 0.0, 0.92);
+  fragColor = vec4(rgb * a, a);
+}
+`
+
+      // Pass 3: Sidebar windowpane glass droplets & wind-sheared water streaks
+      const LINCHUANG_DROP_VS = `#version 300 es
+precision highp float;
+
+layout(location = 0) in vec2 aQuad;
+layout(location = 1) in vec2 aPos;
+layout(location = 2) in vec3 aShape; // rx, ry, tiltRad
+layout(location = 3) in vec3 aMeta;  // alpha, stretchFactor, thunderBoost
+
+uniform vec2 uCanvasSize;
+uniform float uDpr;
+
+out vec2 vUv;
+out vec2 vGlobalPos;
+out vec3 vMeta;
+
+void main() {
+  vec2 cssCanvas = uCanvasSize / uDpr;
+  float c = cos(aShape.z);
+  float s = sin(aShape.z);
+  vec2 local = vec2(aQuad.x * aShape.x, aQuad.y * aShape.y);
+  vec2 rot = vec2(local.x * c - local.y * s, local.x * s + local.y * c);
+  vec2 p = aPos + rot;
+  vec2 ndc = vec2((p.x / max(1.0, cssCanvas.x)) * 2.0 - 1.0, 1.0 - (p.y / max(1.0, cssCanvas.y)) * 2.0);
+  gl_Position = vec4(ndc, 0.0, 1.0);
+  vUv = aQuad;
+  vGlobalPos = p;
+  vMeta = aMeta;
+}
+`
+
+      const LINCHUANG_DROP_FS = `#version 300 es
+precision highp float;
+
+in vec2 vUv;
+in vec2 vGlobalPos;
+in vec3 vMeta;
+
+uniform vec2 uGlobalSize;
+uniform float uDark;
+uniform float uSeamY;
+uniform float uSideWidth;
+uniform float uIntensity;
+
+out vec4 fragColor;
+
+void main() {
+  float alpha = vMeta.x;
+  float stretch = vMeta.y;
+  float thunder = vMeta.z;
+
+  // Slightly tapered teardrop profile (narrower at top, rounder at bottom)
+  vec2 q = vUv;
+  float taper = mix(0.76, 1.08, clamp(q.y * 0.5 + 0.5, 0.0, 1.0));
+  vec2 dq = vec2(q.x / taper, q.y);
+  float r = length(dq);
+  if (r > 1.15) discard;
+
+  float belowSeam = smoothstep(uSeamY - 2.0, uSeamY + 18.0, vGlobalPos.y);
+  float rightFeather = 1.0 - smoothstep(max(0.0, uSideWidth - 11.0), max(1.0, uSideWidth), vGlobalPos.x);
+  float botFeather = 1.0 - smoothstep(uGlobalSize.y * 0.80, uGlobalSize.y * 0.99, vGlobalPos.y);
+  float mask = mix(1.0, rightFeather, belowSeam) * botFeather;
+  if (mask < 0.01) discard;
+
+  // 1. Translucent drop body
+  float body = 1.0 - smoothstep(0.72, 0.98, r);
+  // 2. Bottom caustic refraction crescent (skylight focused at lower rim of droplet)
+  float caustic = smoothstep(0.10, 0.72, dq.y) * smoothstep(0.32, 0.86, r) * body;
+  // 3. Faint refractive shadow lip just beneath the droplet (grounds it crisply on light mode)
+  float shadowR = length(dq - vec2(0.0, 0.16));
+  float rimShadow = (1.0 - smoothstep(0.76, 1.08, shadowR)) * (1.0 - body * 0.72) * smoothstep(-0.1, 0.65, dq.y);
+  // 4. Pinpoint upper-left specular glint
+  float spec = exp(-dot(dq - vec2(-0.26, -0.32), dq - vec2(-0.26, -0.32)) * mix(22.0, 10.0, stretch));
+
+  vec3 bodyCol = (uDark > 0.5) ? vec3(0.46, 0.66, 0.86) : vec3(0.32, 0.49, 0.66);
+  vec3 shadowCol = (uDark > 0.5) ? vec3(0.06, 0.12, 0.20) : vec3(0.16, 0.29, 0.44);
+  vec3 causticCol = (uDark > 0.5) ? vec3(0.78, 0.90, 1.00) : vec3(0.94, 0.98, 1.00);
+  vec3 specCol = vec3(1.0);
+
+  float aBody = body * ((uDark > 0.5) ? 0.22 : 0.28);
+  float aShadow = rimShadow * ((uDark > 0.5) ? 0.14 : 0.36);
+  float aCaustic = caustic * ((uDark > 0.5) ? 0.36 : 0.38);
+  float aSpec = spec * (((uDark > 0.5) ? 0.66 : 0.86) + thunder * 0.40);
+
+  float aTotal = clamp((aBody + aShadow + aCaustic + aSpec) * alpha * mask * uIntensity, 0.0, 0.90);
+  vec3 rgb = (bodyCol * aBody + shadowCol * aShadow + causticCol * aCaustic + specCol * aSpec)
+    / max(0.001, aBody + aShadow + aCaustic + aSpec);
+  fragColor = vec4(clamp(rgb, 0.0, 1.0) * aTotal, aTotal);
+}
+`
+
+      function compileGlShader(gl, type, src) {
+        const sh = gl.createShader(type)
+        if (!sh) return null
+        gl.shaderSource(sh, src)
+        gl.compileShader(sh)
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          gl.deleteShader(sh)
+          return null
+        }
+        return sh
+      }
+
+      function createGlProgram(gl, vsSrc, fsSrc) {
+        const vs = compileGlShader(gl, gl.VERTEX_SHADER, vsSrc)
+        const fs = compileGlShader(gl, gl.FRAGMENT_SHADER, fsSrc)
+        if (!vs || !fs) {
+          if (vs) gl.deleteShader(vs)
+          if (fs) gl.deleteShader(fs)
+          return null
+        }
+        const prog = gl.createProgram()
+        gl.attachShader(prog, vs)
+        gl.attachShader(prog, fs)
+        gl.linkProgram(prog)
+        gl.deleteShader(vs)
+        gl.deleteShader(fs)
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          gl.deleteProgram(prog)
+          return null
+        }
+        return prog
+      }
+
+      function initLinchuangGlSurface(canvas) {
+        if (!canvas) return null
+        const gl = canvas.getContext('webgl2', {
+          alpha: true,
+          premultipliedAlpha: true,
+          antialias: true,
+          depth: false,
+          stencil: false,
+          powerPreference: 'low-power',
+          preserveDrawingBuffer: false,
+        })
+        if (!gl) return null
+
+        const bgProg = createGlProgram(gl, LINCHUANG_BG_VS, LINCHUANG_BG_FS)
+        const ptProg = createGlProgram(gl, LINCHUANG_PARTICLE_VS, LINCHUANG_PARTICLE_FS)
+        const dpProg = createGlProgram(gl, LINCHUANG_DROP_VS, LINCHUANG_DROP_FS)
+        if (!bgProg || !ptProg || !dpProg) {
+          if (bgProg) gl.deleteProgram(bgProg)
+          if (ptProg) gl.deleteProgram(ptProg)
+          if (dpProg) gl.deleteProgram(dpProg)
+          return null
+        }
+
+        const quadVerts = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])
+        const quadBuf = gl.createBuffer()
+        gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf)
+        gl.bufferData(gl.ARRAY_BUFFER, quadVerts, gl.STATIC_DRAW)
+
+        const bgVao = gl.createVertexArray()
+
+        // Instanced particle VAO (stride 9 floats = 36 bytes)
+        const ptVao = gl.createVertexArray()
+        const ptBuf = gl.createBuffer()
+        gl.bindVertexArray(ptVao)
+        gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf)
+        gl.enableVertexAttribArray(0)
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+        gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf)
+        gl.enableVertexAttribArray(1)
+        gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 36, 0)
+        gl.vertexAttribDivisor(1, 1)
+        gl.enableVertexAttribArray(2)
+        gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 36, 8)
+        gl.vertexAttribDivisor(2, 1)
+        gl.enableVertexAttribArray(3)
+        gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 36, 16)
+        gl.vertexAttribDivisor(3, 1)
+        gl.enableVertexAttribArray(4)
+        gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 36, 24)
+        gl.vertexAttribDivisor(4, 1)
+
+        // Instanced glass-droplet VAO (stride 8 floats = 32 bytes)
+        const dpVao = gl.createVertexArray()
+        const dpBuf = gl.createBuffer()
+        gl.bindVertexArray(dpVao)
+        gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf)
+        gl.enableVertexAttribArray(0)
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+        gl.bindBuffer(gl.ARRAY_BUFFER, dpBuf)
+        gl.enableVertexAttribArray(1)
+        gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 32, 0)
+        gl.vertexAttribDivisor(1, 1)
+        gl.enableVertexAttribArray(2)
+        gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 32, 8)
+        gl.vertexAttribDivisor(2, 1)
+        gl.enableVertexAttribArray(3)
+        gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 32, 20)
+        gl.vertexAttribDivisor(3, 1)
+        gl.bindVertexArray(null)
+
+        const uMap = (prog, names) => {
+          const out = {}
+          for (const n of names) out[n] = gl.getUniformLocation(prog, n)
+          return out
+        }
+
+        const bgU = uMap(bgProg, [
+          'uCanvasSize', 'uGlobalSize', 'uDpr', 'uTime', 'uDark', 'uIsSide',
+          'uTopHeight', 'uSeamY', 'uSideWidth', 'uIntensity',
+          'uRainRate', 'uSnowRate', 'uWindSpeed', 'uWindScreenX', 'uWindGust',
+          'uCloudCover', 'uVisibility', 'uSunAlt', 'uSunRelX', 'uSunDirect',
+          'uMoonIllum', 'uThunderFlash', 'uRainTilt',
+        ])
+        const ptU = uMap(ptProg, [
+          'uCanvasSize', 'uGlobalSize', 'uDpr', 'uDark', 'uIsSide',
+          'uTopHeight', 'uSeamY', 'uSideWidth', 'uIntensity', 'uSunWarmColor',
+        ])
+        const dpU = uMap(dpProg, [
+          'uCanvasSize', 'uGlobalSize', 'uDpr', 'uDark', 'uSeamY', 'uSideWidth', 'uIntensity',
+        ])
+
+        return {
+          gl,
+          bgProg, ptProg, dpProg,
+          bgVao, ptVao, dpVao,
+          quadBuf, ptBuf, dpBuf,
+          bgU, ptU, dpU,
+          destroy() {
+            try {
+              gl.deleteVertexArray(bgVao)
+              gl.deleteVertexArray(ptVao)
+              gl.deleteVertexArray(dpVao)
+              gl.deleteBuffer(quadBuf)
+              gl.deleteBuffer(ptBuf)
+              gl.deleteBuffer(dpBuf)
+              gl.deleteProgram(bgProg)
+              gl.deleteProgram(ptProg)
+              gl.deleteProgram(dpProg)
+            } catch { /* ignore */ }
+          },
+        }
+      }
+
+      function normalizeLinchuangTarget(rawAtmos, windowFacing) {
+        const a = rawAtmos && typeof rawAtmos === 'object' ? rawAtmos : {}
+        const facingDeg = LINCHUANG_FACING_DEG[windowFacing] ?? 180
+        const windSpeed = Number.isFinite(Number(a.windSpeed)) ? Math.max(0, Number(a.windSpeed)) : 2.2
+        const windGust = Number.isFinite(Number(a.windGust)) ? Math.max(windSpeed, Number(a.windGust)) : windSpeed * 1.38
+        const windDir = Number.isFinite(Number(a.windDir)) ? Number(a.windDir) : 95
+        const sunAlt = Number.isFinite(Number(a.sun?.altitude)) ? Number(a.sun.altitude) : 28
+        const sunAz = Number.isFinite(Number(a.sun?.azimuth)) ? Number(a.sun.azimuth) : 135
+        const moonIllum = Number.isFinite(Number(a.moon?.illumination)) ? Number(a.moon.illumination) : 0.45
+
+        const deg = Math.PI / 180
+        // Looking out facingDeg: East(90) is left of South(180), so wind FROM East blows left->right (+X)
+        const windRelRad = (windDir - facingDeg) * deg
+        const windScreenX = -Math.sin(windRelRad) * windSpeed
+        const windOnshore = Math.cos(windRelRad)
+
+        // Sun horizontal projection: morning East(-90 from South) -> sunRelX < 0 (upper-left)
+        const sunRelRad = (sunAz - facingDeg) * deg
+        const sunRelX = Math.sin(sunRelRad)
+        const sunDirect = Math.cos(sunRelRad)
+
+        return {
+          rainRate: Number.isFinite(Number(a.rainRate)) ? Math.max(0, Number(a.rainRate)) : 0,
+          snowRate: Number.isFinite(Number(a.snowRate)) ? Math.max(0, Number(a.snowRate)) : 0,
+          windSpeed,
+          windGust,
+          windScreenX,
+          windOnshore,
+          cloudCover: Number.isFinite(Number(a.cloudCover)) ? Math.max(0, Math.min(1, Number(a.cloudCover) / 100)) : 0.25,
+          visibility: Number.isFinite(Number(a.visibility)) ? Math.max(200, Number(a.visibility)) : 18000,
+          temp: Number.isFinite(Number(a.temp)) ? Number(a.temp) : 18,
+          sunAlt,
+          sunRelX,
+          sunDirect,
+          moonIllum,
+          thunder: Boolean(a.thunder),
+        }
+      }
+
+      function LinchuangSkyCanvas({
+        scene,
+        atmos,
+        heightPx,
+        opacity,
+        intensity = 'balanced',
+        windowFacing = 'south',
+        dark,
+        reducedMotion,
+        sidebarCanopy = true,
+        isLabActive = false,
+        onUnsupported,
+      }) {
+        const topWrapRef = useRef(null)
+        const topCanvasRef = useRef(null)
+        const sideWrapRef = useRef(null)
+        const sideCanvasRef = useRef(null)
+        const targetRef = useRef(normalizeLinchuangTarget(atmos, windowFacing))
+        const livePropsRef = useRef({
+          intensity: LINCHUANG_INTENSITY_SCALE[intensity] ?? 1.0,
+          dark: Boolean(dark),
+          isLabActive: Boolean(isLabActive),
+        })
+
+        // Keep refs hot without tearing down WebGL2 contexts when sliders or weather shift
+        targetRef.current = normalizeLinchuangTarget(atmos, windowFacing)
+        livePropsRef.current = {
+          intensity: LINCHUANG_INTENSITY_SCALE[intensity] ?? 1.0,
+          dark: Boolean(dark),
+          isLabActive: Boolean(isLabActive),
+        }
+
+        const seamY = useMemo(() => {
+          if (typeof document === 'undefined') return 36
+          const raw = getComputedStyle(document.documentElement).getPropertyValue('--dsh-windows-titlebar-height')
+          const parsed = parseFloat(raw)
+          return Number.isFinite(parsed) && parsed > 0 ? parsed : 36
+        }, [])
+
+        useEffect(() => {
+          const topCanvas = topCanvasRef.current
+          const topWrap = topWrapRef.current
+          if (!topCanvas || !topWrap) return
+
+          const topSurf = initLinchuangGlSurface(topCanvas)
+          if (!topSurf) {
+            if (typeof onUnsupported === 'function') onUnsupported()
+            return
+          }
+          const sideCanvas = sidebarCanopy ? sideCanvasRef.current : null
+          const sideWrap = sidebarCanopy ? sideWrapRef.current : null
+          const sideSurf = sideCanvas ? initLinchuangGlSurface(sideCanvas) : null
+
+          const prefersReduced =
+            Boolean(reducedMotion) ||
+            (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+
+          let topWidth = 0
+          let topHeight = heightPx
+          let sideWidth = 0
+          let sideBufW = 0
+          let sideBufH = 0
+          let dpr = 1
+          let trackedFrame = null
+          let trackedSidebar = null
+          let resizeObs = null
+          let mutObs = null
+
+          // Continuous physics state (starts directly at initial target so first frame is accurate)
+          const cur = { ...targetRef.current }
+          let focusScale = 1.0
+          let lastUserInputMs = -999999
+          let nextThunderMs = performance.now() + 14000 + Math.random() * 14000
+          let thunderStartMs = -999999
+
+          const onUserActivity = (ev) => {
+            const tag = ev?.target?.tagName
+            if (tag === 'INPUT' && ev.target.type === 'range') return
+            lastUserInputMs = performance.now()
+          }
+          document.addEventListener('keydown', onUserActivity, { passive: true })
+
+          // Pre-allocated particle pools (zero per-frame GC churn)
+          const MAX_RAIN = 340
+          const MAX_DUST = 28
+          const MAX_SNOW = 140
+          const MAX_STARS = 44
+          const MAX_DROPS = 46
+
+          const rand = (lo, hi) => lo + Math.random() * (hi - lo)
+          const smoothstep = (e0, e1, x) => {
+            const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0 || 1)))
+            return t * t * (3 - 2 * t)
+          }
+
+          // Sample raindrop diameter (mm) from Marshall-Palmer distribution Lambda = 4.1 * R^-0.21
+          function sampleDropDiameter(rainRate) {
+            const R = Math.max(0.15, rainRate)
+            const lambda = 4.1 * Math.pow(R, -0.21)
+            const u = Math.max(0.02, Math.random())
+            return Math.max(0.35, Math.min(4.0, -Math.log(u) / lambda + 0.30))
+          }
+
+          // Atlas terminal velocity vt(D) = 9.65 - 10.3 * exp(-0.6 * D) (m/s)
+          function atlasTerminalVelocity(diamMm) {
+            return Math.max(1.7, 9.65 - 10.3 * Math.exp(-0.6 * diamMm))
+          }
+
+          const rainPool = Array.from({ length: MAX_RAIN }, (_, idx) => {
+            const layer = idx < MAX_RAIN * 0.54 ? 0 : idx < MAX_RAIN * 0.91 ? 1 : 2
+            const diam = sampleDropDiameter(Math.max(1, cur.rainRate))
+            return {
+              x: Math.random() * 1400,
+              y: Math.random() * 820,
+              layer,
+              diam,
+              vt: atlasTerminalVelocity(diam),
+              seed: Math.random(),
+              inSide: Math.random() < 0.42,
+            }
+          })
+
+          const dustPool = Array.from({ length: MAX_DUST }, () => ({
+            x: Math.random() * 1200,
+            y: Math.random() * 680,
+            r: rand(2.2, 5.4),
+            phase: rand(0, Math.PI * 2),
+            speed: rand(0.28, 0.72),
+            drift: rand(5, 16),
+            inSide: Math.random() < 0.62,
+          }))
+
+          const snowPool = Array.from({ length: MAX_SNOW }, (_, idx) => ({
+            x: Math.random() * 1400,
+            y: Math.random() * 820,
+            layer: idx < MAX_SNOW * 0.5 ? 0 : idx < MAX_SNOW * 0.88 ? 1 : 2,
+            seed: Math.random(),
+            inSide: Math.random() < 0.45,
+          }))
+
+          const starPool = Array.from({ length: MAX_STARS }, () => ({
+            x: Math.random() * 1400,
+            y: Math.random() * 340,
+            r: rand(1.4, 3.2),
+            phase: rand(0, Math.PI * 2),
+            speed: rand(0.4, 1.3),
+            cross: Math.random() < 0.25 ? 1 : 0,
+            inSide: Math.random() < 0.35,
+          }))
+
+          const dropPool = Array.from({ length: MAX_DROPS }, () => ({
+            x: rand(6, 260),
+            y: rand(28, 680),
+            r: rand(1.4, 3.4),
+            vx: 0,
+            vy: 0,
+            sliding: Math.random() < 0.26,
+            slideTimer: rand(1.2, 7.5),
+            alpha: rand(0.45, 0.95),
+          }))
+
+          const ptData = new Float32Array((MAX_RAIN + MAX_DUST + MAX_SNOW + MAX_STARS) * 9)
+          const dpData = new Float32Array(MAX_DROPS * 8)
+
+          function applyWingDomGeometry(nextW) {
+            sideWidth = Math.max(0, Math.round(nextW))
+            if (sideWrap) {
+              sideWrap.style.width = `${sideWidth}px`
+              sideWrap.style.display = sideWidth > 0 ? 'block' : 'none'
+            }
+            if (topWrap) {
+              topWrap.style.clipPath = sideWidth > 0 ? `inset(0 0 0 ${sideWidth}px)` : ''
+            }
+          }
+
+          function syncSideBacking(forceResize) {
+            if (!sideCanvas || !sideSurf || !sidebarCanopy) return
+            const winH = Math.max(240, window.innerHeight || 720)
+            const neededW = Math.max(sideWidth, 340)
+            if (!forceResize && sideBufW >= sideWidth && sideBufH === winH) return
+            sideBufW = Math.max(sideBufW, neededW)
+            sideBufH = winH
+            sideCanvas.style.width = `${sideBufW}px`
+            sideCanvas.style.height = `${sideBufH}px`
+            sideCanvas.width = Math.round(sideBufW * dpr)
+            sideCanvas.height = Math.round(sideBufH * dpr)
+          }
+
+          function refreshSidebarGeometry(redrawStatic) {
+            if (!sidebarCanopy) {
+              trackedFrame = null
+              trackedSidebar = null
+              applyWingDomGeometry(0)
+              if (redrawStatic && prefersReduced) renderFrame(performance.now(), 0)
+              return
+            }
+            const prevW = sideWidth
+            const prevSidebar = trackedSidebar
+            const probe = detectDockedSidebar(topWrap)
+            trackedFrame = probe.frame
+            trackedSidebar = probe.sidebarEl
+            applyWingDomGeometry(probe.width)
+            if (sideWidth > 0) syncSideBacking(sideWidth > sideBufW)
+            if (trackedSidebar !== prevSidebar && resizeObs) {
+              resizeObs.disconnect()
+              if (trackedFrame) resizeObs.observe(trackedFrame)
+              if (trackedSidebar) resizeObs.observe(trackedSidebar)
+            }
+            if (redrawStatic && prefersReduced && prevW !== sideWidth) {
+              renderFrame(performance.now(), 0)
+            }
+          }
+
+          function resize() {
+            const rect = topCanvas.getBoundingClientRect()
+            topWidth = Math.max(240, Math.round(rect.width || window.innerWidth))
+            topHeight = heightPx
+            dpr = Math.min(window.devicePixelRatio || 1, 2)
+            topCanvas.width = Math.round(topWidth * dpr)
+            topCanvas.height = Math.round(topHeight * dpr)
+            refreshSidebarGeometry(false)
+            if (sidebarCanopy) syncSideBacking(true)
+            // Keep pools distributed cleanly inside current window bounds
+            const winH = Math.max(topHeight + 120, sideBufH || window.innerHeight || 720)
+            const sW = Math.max(240, sideWidth || 260)
+            for (const p of rainPool) {
+              p.x = p.inSide ? rand(-30, sW + 30) : rand(-40, topWidth + 40)
+              p.y = p.inSide ? rand(-20, winH) : rand(-20, topHeight + 18)
+            }
+            for (const d of dropPool) {
+              d.x = rand(8, Math.max(40, sW - 14))
+              d.y = rand(seamY + 4, winH * 0.86)
+            }
+          }
+
+          function stepPhysics(nowMs, dtSec) {
+            const tgt = targetRef.current
+            const lp = livePropsRef.current
+            // Smooth 8s weather cross-fade in live mode, snappy 0.22s in Weather Lab
+            const smoothRate = lp.isLabActive ? Math.min(1, dtSec * 6.5) : Math.min(1, dtSec * 0.35)
+            const lerp = (a, b, k) => a + (b - a) * k
+            cur.rainRate = lerp(cur.rainRate, tgt.rainRate, smoothRate)
+            cur.snowRate = lerp(cur.snowRate, tgt.snowRate, smoothRate)
+            cur.windSpeed = lerp(cur.windSpeed, tgt.windSpeed, smoothRate)
+            cur.windGust = lerp(cur.windGust, tgt.windGust, smoothRate)
+            cur.windScreenX = lerp(cur.windScreenX, tgt.windScreenX, smoothRate)
+            cur.windOnshore = lerp(cur.windOnshore, tgt.windOnshore, smoothRate)
+            cur.cloudCover = lerp(cur.cloudCover, tgt.cloudCover, smoothRate)
+            cur.visibility = lerp(cur.visibility, tgt.visibility, smoothRate)
+            cur.temp = lerp(cur.temp, tgt.temp, smoothRate)
+            cur.sunAlt = lerp(cur.sunAlt, tgt.sunAlt, smoothRate)
+            cur.sunRelX = lerp(cur.sunRelX, tgt.sunRelX, smoothRate)
+            cur.sunDirect = lerp(cur.sunDirect, tgt.sunDirect, smoothRate)
+            cur.moonIllum = lerp(cur.moonIllum, tgt.moonIllum, smoothRate)
+            cur.thunder = tgt.thunder
+
+            // Living focus-breathing: dim smoothly to 0.62 during active typing, return after 8s calm
+            const isTypingActive = !lp.isLabActive && (nowMs - lastUserInputMs < 8000)
+            const targetFocus = isTypingActive ? 0.62 : 1.0
+            const focusRate = isTypingActive ? Math.min(1, dtSec / 1.5) : Math.min(1, dtSec / 4.0)
+            focusScale = lerp(focusScale, targetFocus, focusRate)
+
+            // Thunderstorm localized double-pulse (<= 120ms, >= 20s spacing)
+            let thunderFlash = 0
+            if (cur.thunder && cur.rainRate > 2) {
+              if (nowMs >= nextThunderMs) {
+                thunderStartMs = nowMs
+                nextThunderMs = nowMs + 22000 + Math.random() * 18000
+              }
+              const age = nowMs - thunderStartMs
+              if (age >= 0 && age < 260) {
+                const p1 = Math.exp(-Math.pow((age - 38) / 26, 2))
+                const p2 = 0.62 * Math.exp(-Math.pow((age - 150) / 36, 2))
+                thunderFlash = Math.min(1, p1 + p2)
+              }
+            }
+
+            const tSec = nowMs * 0.001
+            const motionScale = isTypingActive ? 0.78 : 1.0
+            const simDt = Math.min(0.05, dtSec) * motionScale
+            const winH = Math.max(topHeight + 120, sideBufH || window.innerHeight || 720)
+            const sW = Math.max(56, sideWidth || 260)
+
+            // Effective turbulent cross-wind even when wind blows nearly head-on
+            const headOnEddy = Math.abs(cur.windScreenX) < cur.windSpeed * 0.18
+              ? Math.sin(tSec * 0.42) * cur.windSpeed * 0.24
+              : 0
+            const baseWindX = cur.windScreenX + headOnEddy
+            const gustRatio = Math.max(0.15, (cur.windGust - cur.windSpeed) / Math.max(1.5, cur.windSpeed))
+            const rainAmt = smoothstep(0.0, 0.5, cur.rainRate)
+            const snowAmt = smoothstep(0.0, 0.18, cur.snowRate)
+            const dayAmt = smoothstep(-6, 11, cur.sunAlt)
+            const sunVis = dayAmt * Math.max(0, 1 - cur.cloudCover * 0.80) * (1 - Math.max(rainAmt, snowAmt) * 0.92)
+            const nightAmt = (1 - dayAmt) * (1 - Math.max(rainAmt, snowAmt) * 0.7) * (1 - cur.cloudCover * 0.65)
+
+            // Mean rain tilt for shader sweeping curtains
+            const meanVt = atlasTerminalVelocity(Math.min(3.0, 0.85 + Math.pow(Math.max(0.1, cur.rainRate), 0.22) * 0.65))
+            const rainTilt = Math.max(-0.98, Math.min(0.98, Math.atan2(baseWindX * 0.85, meanVt)))
+
+            // Pack instanced particles into shared Float32Array
+            let ptCount = 0
+            const pushPt = (x, y, dx, dy, sx, sy, alpha, kind, soft) => {
+              const o = ptCount * 9
+              if (o + 9 > ptData.length) return
+              ptData[o] = x
+              ptData[o + 1] = y
+              ptData[o + 2] = dx
+              ptData[o + 3] = dy
+              ptData[o + 4] = sx
+              ptData[o + 5] = sy
+              ptData[o + 6] = alpha
+              ptData[o + 7] = kind
+              ptData[o + 8] = soft
+              ptCount++
+            }
+
+            // 1) Physical Raindrops (Marshall-Palmer diameter + Atlas vt + gust + gentle breeze sway)
+            if (rainAmt > 0.01) {
+              const rNorm = smoothstep(0.1, 28, cur.rainRate)
+              const activeRain = Math.round(92 + rNorm * (MAX_RAIN - 92))
+              const breezeWeight = smoothstep(5.2, 0.6, cur.windSpeed)
+              const darkBoost = lp.dark ? 1.06 : 1.38
+
+              for (let i = 0; i < activeRain; i++) {
+                const p = rainPool[i]
+                if (!sidebarCanopy && p.inSide) continue
+                const depthScale = p.layer === 0 ? 0.52 : p.layer === 1 ? 1.0 : 1.72
+                const gustWave = 1 + gustRatio * (0.55 * Math.sin(tSec * 0.72 + p.x * 0.0042) + 0.45 * Math.sin(tSec * 1.48 - p.x * 0.0068))
+                const localWindX = baseWindX * gustWave
+
+                // True physical tilt angle: lighter drops tilt more than heavy drops
+                const rawTheta = Math.atan2(localWindX * 0.92, p.vt)
+                const theta = Math.max(-1.05, Math.min(1.05, rawTheta))
+                const vy = p.vt * (62 + rNorm * 34) * depthScale
+                // Low-wind gentle sway ("微微飘动") for fine/mid droplets
+                const sway = breezeWeight * (22 + 28 * Math.max(0, 1 - p.diam / 2.6))
+                  * Math.sin(tSec * (1.15 + p.seed * 1.35) + p.seed * 6.283 + p.y * 0.011)
+                const vx = vy * Math.tan(theta) + sway
+
+                if (simDt > 0) {
+                  p.x += vx * simDt
+                  p.y += vy * simDt
+                  const maxY = p.inSide ? winH + 26 : topHeight + 28
+                  const minX = p.inSide ? -50 : -70
+                  const maxX = p.inSide ? sW + 50 : topWidth + 70
+                  if (p.y > maxY || p.x < minX || p.x > maxX) {
+                    p.diam = sampleDropDiameter(cur.rainRate)
+                    p.vt = atlasTerminalVelocity(p.diam)
+                    if (p.y > maxY) {
+                      p.y = rand(-32, -4)
+                      const windLead = Math.max(-120, Math.min(120, -vx * 0.25))
+                      p.x = p.inSide ? rand(-24 + windLead * 0.4, sW + 24 + windLead * 0.4) : rand(-30 + windLead, topWidth + 30 + windLead)
+                    } else if (p.x < minX) {
+                      p.x = maxX - 4
+                      p.y = rand(0, maxY * 0.85)
+                    } else {
+                      p.x = minX + 4
+                      p.y = rand(0, maxY * 0.85)
+                    }
+                  }
+                }
+
+                const speedMag = Math.hypot(vx, vy) || 1
+                const dx = vx / speedMag
+                const dy = vy / speedMag
+                const halfW = (p.layer === 0 ? 0.55 : p.layer === 1 ? 0.82 : 2.15) * (0.72 + Math.min(1.1, p.diam * 0.36))
+                const streakLen = Math.min(p.layer === 2 ? 46 : 36, Math.max(7, (p.vt * 2.4 + speedMag * 0.024) * depthScale))
+                const baseA = p.layer === 0 ? 0.22 : p.layer === 1 ? 0.44 : 0.24
+                const soft = p.layer === 0 ? 0.35 : p.layer === 1 ? 0.12 : 0.88
+                pushPt(p.x, p.y, dx, dy, halfW, streakLen, baseA * rainAmt * darkBoost, 0.0, soft)
+              }
+            }
+
+            // 2) Sunlit Dust Motes (Clear Day)
+            if (sunVis > 0.08) {
+              const activeDust = Math.round(14 + sunVis * (MAX_DUST - 14))
+              for (let i = 0; i < activeDust; i++) {
+                const d = dustPool[i]
+                if (!sidebarCanopy && d.inSide) continue
+                if (simDt > 0) {
+                  d.phase += d.speed * simDt
+                  d.x += (Math.sin(d.phase) * d.drift + baseWindX * 2.2) * simDt
+                  d.y += (-4.5 + Math.cos(d.phase * 0.7) * 5.0) * simDt
+                  const maxX = d.inSide ? sW : topWidth
+                  const maxY = d.inSide ? winH * 0.76 : topHeight
+                  if (d.y < -8) d.y = maxY + 6
+                  if (d.y > maxY + 8) d.y = -6
+                  if (d.x < -8) d.x = maxX + 6
+                  if (d.x > maxX + 8) d.x = -6
+                }
+                const pulse = 0.45 + 0.55 * Math.sin(tSec * (0.9 + d.speed) + d.phase)
+                const dustA = (lp.dark ? 0.48 : 0.46) * pulse * sunVis
+                pushPt(d.x, d.y, 1, 0, d.r, d.r, dustA, 1.0, 0.65)
+              }
+            }
+
+            // 3) Temperature-driven Snowflakes (wet clumps near 0C vs fine powder below -8C)
+            if (snowAmt > 0.01) {
+              const wetT = smoothstep(-9, 1, cur.temp)
+              const activeSnow = Math.round(44 + smoothstep(0.1, 3.0, cur.snowRate) * (MAX_SNOW - 44))
+              for (let i = 0; i < activeSnow; i++) {
+                const p = snowPool[i]
+                if (!sidebarCanopy && p.inSide) continue
+                const depthScale = p.layer === 0 ? 0.55 : p.layer === 1 ? 1.0 : 1.55
+                const vy = (24 + wetT * 26) * depthScale
+                const turb = (1 - wetT * 0.5) * 28 * Math.sin(tSec * (1.2 + p.seed) + p.y * 0.018 + p.seed * 6.28)
+                const vx = baseWindX * 14 * depthScale + turb
+                if (simDt > 0) {
+                  p.x += vx * simDt
+                  p.y += vy * simDt
+                  const maxY = p.inSide ? winH + 14 : topHeight + 14
+                  const maxX = p.inSide ? sW + 24 : topWidth + 24
+                  if (p.y > maxY) { p.y = -10; p.x = rand(-20, maxX) }
+                  if (p.x < -24) p.x = maxX
+                  if (p.x > maxX) p.x = -24
+                }
+                const rad = (p.layer === 0 ? 1.4 : p.layer === 1 ? 2.4 : 4.2) * (0.72 + wetT * 0.58)
+                pushPt(p.x, p.y, 1, 0, rad, rad, (p.layer === 2 ? 0.34 : 0.52) * snowAmt, 2.0, 0.35 + wetT * 0.5)
+              }
+            }
+
+            // 4) Clear Night Stars
+            if (nightAmt > 0.08) {
+              for (let i = 0; i < MAX_STARS; i++) {
+                const s = starPool[i]
+                if (!sidebarCanopy && s.inSide) continue
+                const tw = 0.45 + 0.55 * Math.sin(tSec * s.speed + s.phase)
+                const sx = s.inSide ? (s.x % Math.max(48, sW - 8)) : (s.x % Math.max(240, topWidth))
+                const sy = s.inSide ? (s.y % Math.max(120, winH * 0.52)) : (s.y % Math.max(32, topHeight * 0.78))
+                pushPt(sx, sy, 1, 0, s.r, s.r, (lp.dark ? 0.62 : 0.40) * tw * nightAmt, 3.0, s.cross)
+              }
+            }
+
+            // 5) Sidebar Windowpane Glass Droplets & Wind-Sheared Streaks
+            let dpCount = 0
+            if (rainAmt > 0.04 && sideWidth > 36 && sideSurf) {
+              const heavyT = smoothstep(1.2, 20, cur.rainRate)
+              const windT = smoothstep(3.0, 14.0, cur.windSpeed)
+              const stretch = Math.min(1, heavyT * 0.55 + windT * 0.65)
+              const activeDrops = Math.round(14 + Math.max(heavyT, windT * 0.5) * (MAX_DROPS - 14))
+              const glassTilt = Math.max(-0.85, Math.min(0.85, rainTilt * (0.45 + 0.55 * windT)))
+
+              for (let i = 0; i < activeDrops; i++) {
+                const d = dropPool[i]
+                if (simDt > 0) {
+                  d.slideTimer -= simDt
+                  if (d.slideTimer <= 0) {
+                    d.sliding = !d.sliding || (heavyT > 0.45 && Math.random() < 0.78)
+                    d.slideTimer = d.sliding ? rand(1.4, 4.2) : rand(1.8, 6.5) * (1.2 - heavyT * 0.6)
+                  }
+                  if (d.sliding) {
+                    const grav = (18 + d.r * 11 + heavyT * 46)
+                    const windPush = baseWindX * (2.6 + windT * 5.2)
+                    d.vx = windPush
+                    d.vy = grav
+                    d.x += d.vx * simDt
+                    d.y += d.vy * simDt
+                  } else {
+                    // Slight vibration on glass in strong wind
+                    d.x += baseWindX * 0.35 * simDt
+                  }
+                  if (d.y > winH * 0.88 || d.x < -8 || d.x > sideWidth + 8) {
+                    d.x = rand(6, Math.max(20, sideWidth - 10))
+                    d.y = rand(seamY + 2, winH * 0.48)
+                    d.r = rand(1.4, 3.3 + heavyT * 0.9)
+                    d.sliding = heavyT > 0.45 ? Math.random() < 0.65 : Math.random() < 0.25
+                  }
+                }
+                const rx = d.r * (1.0 - stretch * 0.22)
+                const ry = d.r * (1.22 + (d.sliding ? (0.45 + stretch * 2.8) : stretch * 0.85))
+                // Negative sign aligns Y-down CSS rotation with the wind-blown rain vector
+                const tilt = -(d.sliding ? glassTilt : glassTilt * 0.35)
+                const o = dpCount * 8
+                dpData[o] = d.x
+                dpData[o + 1] = d.y
+                dpData[o + 2] = rx
+                dpData[o + 3] = ry
+                dpData[o + 4] = tilt
+                dpData[o + 5] = d.alpha * rainAmt
+                dpData[o + 6] = stretch
+                dpData[o + 7] = thunderFlash
+                dpCount++
+              }
+            }
+
+            // Compute current sun warm color for dust motes
+            const goldenT = 1.0 - smoothstep(3, 22, cur.sunAlt)
+            const noonT = smoothstep(32, 58, cur.sunAlt)
+            const sunWarm = [
+              1.0,
+              0.83 + noonT * 0.07 - goldenT * 0.17,
+              0.50 + noonT * 0.20 - goldenT * 0.20,
+            ]
+
+            return { ptCount, dpCount, thunderFlash, rainTilt, baseWindX, sunWarm, isTypingActive }
+          }
+
+          function drawSurface(surf, canvas, isSide, nowMs, frame) {
+            if (!surf || !canvas || canvas.width < 2 || canvas.height < 2) return
+            const { gl, bgProg, ptProg, dpProg, bgVao, ptVao, dpVao, ptBuf, dpBuf, bgU, ptU, dpU } = surf
+            const lp = livePropsRef.current
+            const winH = Math.max(topHeight + 120, sideBufH || window.innerHeight || 720)
+            const effectiveIntensity = lp.intensity * focusScale
+
+            gl.viewport(0, 0, canvas.width, canvas.height)
+            gl.clearColor(0, 0, 0, 0)
+            gl.clear(gl.COLOR_BUFFER_BIT)
+            gl.enable(gl.BLEND)
+            gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+
+            // Pass 1: Atmospheric optical background + komorebi + sweeping rain curtains
+            gl.useProgram(bgProg)
+            gl.bindVertexArray(bgVao)
+            gl.uniform2f(bgU.uCanvasSize, canvas.width, canvas.height)
+            gl.uniform2f(bgU.uGlobalSize, topWidth, winH)
+            gl.uniform1f(bgU.uDpr, dpr)
+            gl.uniform1f(bgU.uTime, nowMs * 0.001)
+            gl.uniform1f(bgU.uDark, lp.dark ? 1.0 : 0.0)
+            gl.uniform1f(bgU.uIsSide, isSide ? 1.0 : 0.0)
+            gl.uniform1f(bgU.uTopHeight, topHeight)
+            gl.uniform1f(bgU.uSeamY, seamY)
+            gl.uniform1f(bgU.uSideWidth, sideWidth)
+            gl.uniform1f(bgU.uIntensity, effectiveIntensity)
+            gl.uniform1f(bgU.uRainRate, cur.rainRate)
+            gl.uniform1f(bgU.uSnowRate, cur.snowRate)
+            gl.uniform1f(bgU.uWindSpeed, cur.windSpeed)
+            gl.uniform1f(bgU.uWindScreenX, frame.baseWindX)
+            gl.uniform1f(bgU.uWindGust, cur.windGust)
+            gl.uniform1f(bgU.uCloudCover, cur.cloudCover)
+            gl.uniform1f(bgU.uVisibility, cur.visibility)
+            gl.uniform1f(bgU.uSunAlt, cur.sunAlt)
+            gl.uniform1f(bgU.uSunRelX, cur.sunRelX)
+            gl.uniform1f(bgU.uSunDirect, cur.sunDirect)
+            gl.uniform1f(bgU.uMoonIllum, cur.moonIllum)
+            gl.uniform1f(bgU.uThunderFlash, frame.thunderFlash)
+            gl.uniform1f(bgU.uRainTilt, frame.rainTilt)
+            gl.drawArrays(gl.TRIANGLES, 0, 3)
+
+            // Pass 2: Instanced particles (skipped in reduced-motion static mode)
+            if (!prefersReduced && frame.ptCount > 0) {
+              gl.useProgram(ptProg)
+              gl.bindVertexArray(ptVao)
+              gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf)
+              gl.bufferData(gl.ARRAY_BUFFER, ptData.subarray(0, frame.ptCount * 9), gl.DYNAMIC_DRAW)
+              gl.uniform2f(ptU.uCanvasSize, canvas.width, canvas.height)
+              gl.uniform2f(ptU.uGlobalSize, topWidth, winH)
+              gl.uniform1f(ptU.uDpr, dpr)
+              gl.uniform1f(ptU.uDark, lp.dark ? 1.0 : 0.0)
+              gl.uniform1f(ptU.uIsSide, isSide ? 1.0 : 0.0)
+              gl.uniform1f(ptU.uTopHeight, topHeight)
+              gl.uniform1f(ptU.uSeamY, seamY)
+              gl.uniform1f(ptU.uSideWidth, sideWidth)
+              gl.uniform1f(ptU.uIntensity, effectiveIntensity)
+              gl.uniform3f(ptU.uSunWarmColor, frame.sunWarm[0], frame.sunWarm[1], frame.sunWarm[2])
+              gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, frame.ptCount)
+            }
+
+            // Pass 3: Sidebar windowpane droplets & wind-sheared streaks
+            if (isSide && frame.dpCount > 0) {
+              gl.useProgram(dpProg)
+              gl.bindVertexArray(dpVao)
+              gl.bindBuffer(gl.ARRAY_BUFFER, dpBuf)
+              gl.bufferData(gl.ARRAY_BUFFER, dpData.subarray(0, frame.dpCount * 8), gl.DYNAMIC_DRAW)
+              gl.uniform2f(dpU.uCanvasSize, canvas.width, canvas.height)
+              gl.uniform2f(dpU.uGlobalSize, topWidth, winH)
+              gl.uniform1f(dpU.uDpr, dpr)
+              gl.uniform1f(dpU.uDark, lp.dark ? 1.0 : 0.0)
+              gl.uniform1f(dpU.uSeamY, seamY)
+              gl.uniform1f(dpU.uSideWidth, sideWidth)
+              gl.uniform1f(dpU.uIntensity, effectiveIntensity)
+              gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, frame.dpCount)
+            }
+          }
+
+          function renderFrame(nowMs, dtSec) {
+            if (sidebarCanopy && trackedFrame && trackedSidebar) {
+              if (trackedFrame.hasAttribute('data-animating') || trackedFrame.hasAttribute('data-dragging')) {
+                const probe = detectDockedSidebar(topWrap)
+                if (probe.width !== sideWidth) {
+                  applyWingDomGeometry(probe.width)
+                  if (sideWidth > sideBufW) syncSideBacking(true)
+                }
+              }
+            }
+            const frame = stepPhysics(nowMs, dtSec)
+            drawSurface(topSurf, topCanvas, false, nowMs, frame)
+            if (sidebarCanopy && sideSurf && sideWidth > 0) {
+              drawSurface(sideSurf, sideCanvas, true, nowMs, frame)
+            }
+            return frame
+          }
+
+          resize()
+
+          if (sidebarCanopy && typeof ResizeObserver !== 'undefined') {
+            resizeObs = new ResizeObserver(() => refreshSidebarGeometry(true))
+            if (trackedFrame) resizeObs.observe(trackedFrame)
+            if (trackedSidebar) resizeObs.observe(trackedSidebar)
+          }
+          if (sidebarCanopy && typeof MutationObserver !== 'undefined') {
+            const obsTarget = trackedFrame || document.body
+            if (obsTarget) {
+              mutObs = new MutationObserver(() => refreshSidebarGeometry(true))
+              mutObs.observe(obsTarget, {
+                attributes: true,
+                attributeFilter: ['data-sidebar-collapsed', 'data-sidebar-drawer', 'data-rightbar-fullscreen', 'data-animating', 'data-dragging'],
+                childList: true,
+              })
+            }
+          }
+
+          let lateCheckTimer = null
+          if (sidebarCanopy && sideWidth === 0) {
+            lateCheckTimer = setTimeout(() => refreshSidebarGeometry(true), 140)
+          }
+
+          let rafId = null
+          let lastMs = performance.now()
+          if (prefersReduced) {
+            renderFrame(lastMs, 0)
+          } else {
+            const loop = (now) => {
+              if (!document.hidden) {
+                const dtMs = now - lastMs
+                const isCalmFocus = !livePropsRef.current.isLabActive && (now - lastUserInputMs < 8000)
+                // Throttle gracefully to ~30fps while user is actively typing
+                if (!isCalmFocus || dtMs >= 32) {
+                  const dtSec = Math.min(0.05, Math.max(0.001, dtMs * 0.001))
+                  lastMs = now
+                  renderFrame(now, dtSec)
+                }
+              } else {
+                lastMs = now
+              }
+              rafId = requestAnimationFrame(loop)
+            }
+            rafId = requestAnimationFrame(loop)
+          }
+
+          const onResize = () => {
+            resize()
+            if (prefersReduced) renderFrame(performance.now(), 0)
+          }
+          window.addEventListener('resize', onResize)
+
+          return () => {
+            if (lateCheckTimer !== null) clearTimeout(lateCheckTimer)
+            if (rafId !== null) cancelAnimationFrame(rafId)
+            if (resizeObs) resizeObs.disconnect()
+            if (mutObs) mutObs.disconnect()
+            window.removeEventListener('resize', onResize)
+            document.removeEventListener('keydown', onUserActivity)
+            topSurf.destroy()
+            if (sideSurf) sideSurf.destroy()
+          }
+        }, [heightPx, reducedMotion, sidebarCanopy, seamY, onUnsupported])
+
+        return h(React.Fragment, null,
+          h('div', {
+            ref: topWrapRef,
+            className: 'dsh-sw-canopy',
+            style: { height: `${heightPx}px`, opacity, '--dsh-sw-seam-y': `${seamY}px` },
+            'aria-hidden': true,
+          }, h('canvas', { ref: topCanvasRef })),
+          sidebarCanopy
+            ? h('div', {
+              ref: sideWrapRef,
+              className: 'dsh-sw-canopy-side',
+              style: { opacity, display: 'none', '--dsh-sw-seam-y': `${seamY}px` },
+              'aria-hidden': true,
+            }, h('canvas', { ref: sideCanvasRef }))
+            : null,
+        )
+      }
+
+      function CanopyRenderer(props) {
+        const [glFallback, setGlFallback] = useState(false)
+        const handleUnsupported = useCallback(() => setGlFallback(true), [])
+        const useLinchuang = props.theme === 'linchuang' && !glFallback && (props.isLabActive || props.scene?.kind !== 'solar-term')
+        if (useLinchuang) {
+          return h(LinchuangSkyCanvas, {
+            scene: props.scene,
+            atmos: props.atmos,
+            heightPx: props.heightPx,
+            opacity: props.opacity,
+            intensity: props.intensity,
+            windowFacing: props.windowFacing,
+            dark: props.dark,
+            reducedMotion: props.reducedMotion,
+            sidebarCanopy: props.sidebarCanopy,
+            isLabActive: props.isLabActive,
+            onUnsupported: handleUnsupported,
+          })
+        }
+        return h(SkyCanvas, {
+          scene: props.scene,
+          heightPx: props.heightPx,
+          opacity: props.opacity,
+          dark: props.dark,
+          reducedMotion: props.reducedMotion,
+          sidebarCanopy: props.sidebarCanopy,
+        })
       }
 
       // -----------------------------------------------------------------------
@@ -6652,6 +9292,7 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
         const [activePop, setActivePop] = useState(null) // null | 'weather' | 'reminders'
         const [modalState, setModalState] = useState({ open: false, tab: 'reminders' })
         const [dueAlerts, setDueAlerts] = useState([])
+        const overlayRootRef = useRef(null)
         const barRef = useRef(null)
         const popRef = useRef(null)
         const firedAlertsRef = useRef(new Set())
@@ -6820,6 +9461,150 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
 
         const data = snap.data
         const cfg = data?.config
+        const isLeftAlignActive = Boolean(data && cfg && cfg.enabled !== false && cfg.pillPosition === 'left')
+
+        // Dynamically track titlebar leading controls (`应用 编辑`) & sidebar edge when align-left is active
+        useEffect(() => {
+          if (!isLeftAlignActive || typeof window === 'undefined' || typeof document === 'undefined') return
+          const rootEl = overlayRootRef.current
+          if (!rootEl) return
+
+          let rafId = 0
+          let ro = null
+          let moRoot = null
+          let moFrame = null
+          let moBody = null
+          let trackedSideEl = null
+          let trackedMenuEl = null
+          let trackedFrameEl = null
+
+          const applyClearance = () => {
+            const px = measureLeftTitlebarClearance(rootEl)
+            rootEl.style.setProperty('--dsh-sw-left-clearance', `${px}px`)
+          }
+
+          const syncObservers = () => {
+            const probe = detectDockedSidebar(rootEl)
+            const menuEl = document.querySelector('[data-windows-menu]')
+            if (ro) {
+              if (trackedSideEl && trackedSideEl !== probe.sidebarEl) {
+                try { ro.unobserve(trackedSideEl) } catch {}
+                trackedSideEl = null
+              }
+              if (probe.sidebarEl && trackedSideEl !== probe.sidebarEl) {
+                try { ro.observe(probe.sidebarEl) } catch {}
+                trackedSideEl = probe.sidebarEl
+              }
+              if (trackedMenuEl && trackedMenuEl !== menuEl) {
+                try { ro.unobserve(trackedMenuEl) } catch {}
+                trackedMenuEl = null
+              }
+              if (menuEl && trackedMenuEl !== menuEl) {
+                try { ro.observe(menuEl) } catch {}
+                trackedMenuEl = menuEl
+              }
+            }
+            if (probe.frame && probe.frame !== trackedFrameEl && typeof MutationObserver !== 'undefined') {
+              if (moFrame) moFrame.disconnect()
+              trackedFrameEl = probe.frame
+              moFrame = new MutationObserver(() => {
+                syncObservers()
+                applyClearance()
+                if (
+                  trackedFrameEl?.hasAttribute('data-animating') ||
+                  trackedFrameEl?.hasAttribute('data-dragging')
+                ) {
+                  scheduleFollow()
+                }
+              })
+              moFrame.observe(trackedFrameEl, {
+                attributes: true,
+                attributeFilter: [
+                  'data-sidebar-collapsed',
+                  'data-sidebar-drawer',
+                  'data-rightbar-fullscreen',
+                  'data-animating',
+                  'data-dragging',
+                ],
+              })
+            }
+          }
+
+          const scheduleFollow = () => {
+            if (rafId) return
+            let frames = 0
+            const step = () => {
+              rafId = 0
+              applyClearance()
+              frames += 1
+              const activeAnim = Boolean(
+                trackedFrameEl &&
+                (trackedFrameEl.hasAttribute('data-animating') || trackedFrameEl.hasAttribute('data-dragging')),
+              )
+              if (activeAnim || frames < 18) {
+                rafId = window.requestAnimationFrame(step)
+              }
+            }
+            rafId = window.requestAnimationFrame(step)
+          }
+
+          if (typeof ResizeObserver !== 'undefined') {
+            ro = new ResizeObserver(() => { applyClearance() })
+          }
+
+          if (typeof MutationObserver !== 'undefined') {
+            moRoot = new MutationObserver(() => {
+              syncObservers()
+              applyClearance()
+              scheduleFollow()
+            })
+            moRoot.observe(document.documentElement, {
+              attributes: true,
+              attributeFilter: [
+                'data-windows-titlebar',
+                'data-windows-sidebar-collapsed',
+                'data-fullscreen',
+                'data-platform',
+                'lang',
+              ],
+            })
+            if (document.body) {
+              moBody = new MutationObserver(() => {
+                const menuEl = document.querySelector('[data-windows-menu]')
+                if (menuEl !== trackedMenuEl) {
+                  syncObservers()
+                  applyClearance()
+                }
+              })
+              moBody.observe(document.body, { childList: true })
+            }
+          }
+
+          const onResize = () => {
+            syncObservers()
+            applyClearance()
+          }
+          window.addEventListener('resize', onResize, { passive: true })
+
+          syncObservers()
+          applyClearance()
+          // Re-measure once after next frame in case preload menu mounts asynchronously
+          const settleTimer = setTimeout(() => {
+            syncObservers()
+            applyClearance()
+          }, 120)
+
+          return () => {
+            clearTimeout(settleTimer)
+            if (rafId) window.cancelAnimationFrame(rafId)
+            window.removeEventListener('resize', onResize)
+            if (ro) ro.disconnect()
+            if (moRoot) moRoot.disconnect()
+            if (moFrame) moFrame.disconnect()
+            if (moBody) moBody.disconnect()
+          }
+        }, [isLeftAlignActive, snap.collapsed])
+
         const todayKey = data?.solar?.todayKey || data?.reminders?.todayKey || ''
         const fiveDayForecast = useMemo(() => {
           const raw = Array.isArray(data?.weather?.daily) ? data.weather.daily : []
@@ -6834,7 +9619,7 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
         if (!scene) return null
 
         const heightMap = { compact: 56, standard: 78, immersive: 112 }
-        const heightPx = heightMap[cfg.bannerHeight] || 78
+        const heightPx = heightMap[cfg.bannerHeight] || 112
         const isSolar = scene.kind === 'solar-term'
         const displaySolar = isSolar ? scene : (!data.preview ? data.solarBanner : null)
         const timeline = Array.isArray(data.timeline) ? data.timeline.slice(0, 2) : []
@@ -6847,7 +9632,10 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
 
         const clearPreview = (e) => {
           if (e) e.stopPropagation()
-          void fetchState('/preview', { method: 'POST', body: JSON.stringify({ clear: true }) })
+          if (storeState.labAtmos) setStore({ labAtmos: null })
+          if (data.preview) {
+            void fetchState('/preview', { method: 'POST', body: JSON.stringify({ clear: true }) })
+          }
         }
 
         const alignClass = cfg.pillPosition === 'left' ? ' align-left' : ''
@@ -6863,7 +9651,7 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
         const shownTodayLabel = previewingTodayWeather ? scene.weatherLabel : todayW?.weatherLabel
         const shownTodayIcon = previewingTodayWeather ? scene.icon : todayW?.icon
         const shownTodayTemp = previewingTodayWeather
-          ? (scene.temp !== null ? `${scene.temp}°` : scene.tempRange)
+          ? (scene.temp !== null && scene.temp !== undefined ? `${scene.temp}°` : (scene.tempRange || ''))
           : (todayW?.temp !== null && todayW?.temp !== undefined ? `${todayW.temp}°` : (todayW?.tempRange || ''))
 
         const shownTomorrowLabel = previewingTomorrowWeather ? scene.weatherLabel : tomorrowW?.weatherLabel
@@ -6872,22 +9660,22 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
           ? (scene.tempRange || '')
           : (tomorrowW?.tempRange || '')
 
-        const previewCare = (sc) => {
+        const previewCare = (sc, realCare) => {
           const isPrecip = /rain|drizzle|thunder|snow/.test(sc.scene || '')
           return {
             needUmbrella: isPrecip,
-            needScarf: false,
+            needScarf: Boolean(realCare?.needScarf),
             umbrellaTip: isPrecip ? `${sc.weatherLabel}，记得带伞` : '',
-            scarfTip: '',
+            scarfTip: realCare?.scarfTip || '',
           }
         }
-        const shownTodayCare = previewingTodayWeather ? previewCare(scene) : todaySlot?.care
-        const shownTomorrowCare = previewingTomorrowWeather ? previewCare(scene) : tomorrowSlot?.care
+        const shownTodayCare = previewingTodayWeather ? previewCare(scene, todaySlot?.care) : todaySlot?.care
+        const shownTomorrowCare = previewingTomorrowWeather ? previewCare(scene, tomorrowSlot?.care) : tomorrowSlot?.care
         const remTop = data.reminders?.topBar || null
         const showRemSegment = cfg.showReminders !== false && remTop !== null
 
         if (snap.collapsed) {
-          return h('div', { className: 'dsh-sw-overlay-root', style: { pointerEvents: 'none' } },
+          return h('div', { ref: overlayRootRef, className: 'dsh-sw-overlay-root', style: { pointerEvents: 'none' } },
             h('div', { className: `dsh-sw-bar-anchor${alignClass}` },
               h('button', {
                 type: 'button',
@@ -6911,13 +9699,19 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
           )
         }
 
-        return h('div', { className: 'dsh-sw-overlay-root', style: { pointerEvents: 'none' } },
-          h(SkyCanvas, {
+        return h('div', { ref: overlayRootRef, className: 'dsh-sw-overlay-root', style: { pointerEvents: 'none' } },
+          h(CanopyRenderer, {
+            theme: cfg.canopyTheme || 'classic',
+            intensity: cfg.canopyIntensity || 'balanced',
+            windowFacing: cfg.windowFacing || 'south',
+            atmos: snap.labAtmos || data.atmos || null,
+            isLabActive: Boolean(snap.labAtmos),
             scene,
             heightPx,
             opacity: cfg.opacity ?? 0.90,
             dark: snap.dark,
             reducedMotion: Boolean(cfg.reducedMotion),
+            sidebarCanopy: cfg.sidebarCanopy !== false,
           }),
 
           // Embedded ambient titlebar readout (Solar-Term + Weather locked in place; Reminders expand strictly rightward!)
@@ -6985,7 +9779,7 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
               ),
 
               // 3) Reminders & preview-reset sit in the right grid track — growing strictly rightward!
-              (showRemSegment || data.preview)
+              (showRemSegment || data.preview || snap.labAtmos)
                 ? h('div', { className: 'dsh-sw-bar-right' },
                   showRemSegment
                     ? h(React.Fragment, null,
@@ -7002,12 +9796,12 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
                       }),
                     )
                     : null,
-                  data.preview
+                  (data.preview || snap.labAtmos)
                     ? h('button', {
                       type: 'button',
                       className: 'dsh-sw-preview-reset',
                       onClick: clearPreview,
-                      title: '退出预览，恢复自动模式',
+                      title: '退出预览/实验室，恢复实况模式',
                     }, '恢复自动')
                     : null,
                 )
@@ -7034,7 +9828,11 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
                       (data.weather?.current?.aqi ? ` · AQI ${data.weather.current.aqi}${data.weather.current.aqiName ? ` ${data.weather.current.aqiName}` : ''}` : ''),
                     ),
                   ),
-                  h('span', { className: 'dsh-sw-subtle-pill' }, isSolar ? '节气景象' : '天气景象'),
+                  h('span', { className: 'dsh-sw-subtle-pill' },
+                    scene.isPreview
+                      ? (isSolar ? '预览中 · 节气' : '预览中 · 天气')
+                      : (isSolar ? '节气景象' : '天气景象'),
+                  ),
                 ),
 
                 // 2-Day Grid: 今天 / 明天 ONLY
@@ -7894,6 +10692,213 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
       }
 
       // -----------------------------------------------------------------------
+      // Weather Lab Panel — continuous physics tuner for 「临窗」
+      // -----------------------------------------------------------------------
+      const LAB_WIND_DIRS = [
+        { deg: 0, label: '北风' },
+        { deg: 45, label: '东北风' },
+        { deg: 90, label: '东风' },
+        { deg: 135, label: '东南风' },
+        { deg: 180, label: '南风' },
+        { deg: 225, label: '西南风' },
+        { deg: 270, label: '西风' },
+        { deg: 315, label: '西北风' },
+      ]
+
+      function formatRainGrade(r) {
+        if (r <= 0.05) return '无雨'
+        if (r < 0.8) return `${r.toFixed(1)} mm/h · 毛毛雨`
+        if (r < 2.6) return `${r.toFixed(1)} mm/h · 小雨`
+        if (r < 8.1) return `${r.toFixed(1)} mm/h · 中雨`
+        if (r < 16) return `${r.toFixed(1)} mm/h · 大雨`
+        return `${r.toFixed(0)} mm/h · 暴雨`
+      }
+
+      function formatSunAltLabel(alt) {
+        if (alt < -6) return `${Math.round(alt)}° · 夜晚`
+        if (alt < 10) return `${Math.round(alt)}° · 晨昏琥珀`
+        if (alt < 32) return `${Math.round(alt)}° · 斜阳暖光`
+        return `${Math.round(alt)}° · 朗日高照`
+      }
+
+      function formatSunAzLabel(az) {
+        if (az < 145) return `${Math.round(az)}° · 东偏南（左照）`
+        if (az > 215) return `${Math.round(az)}° · 西偏南（右照）`
+        return `${Math.round(az)}° · 正南（顶照）`
+      }
+
+      function msToBeaufortClient(ms) {
+        const v = Number(ms)
+        if (!Number.isFinite(v) || v <= 0) return 0
+        return Math.max(0, Math.min(12, Math.pow(v / 0.836, 2 / 3)))
+      }
+
+      function beaufortToMsClient(b) {
+        const lv = Math.max(0, Math.min(12, Number(b) || 0))
+        return Math.round(0.836 * Math.pow(lv, 1.5) * 10) / 10
+      }
+
+      function WeatherLabPanel({ baseAtmos, labAtmos, theme, onApplyLab, onResetLab }) {
+        const active = labAtmos || baseAtmos || LINCHUANG_LAB_PRESETS[0].atmos
+        const rainRate = Number(active.rainRate ?? 0)
+        const windSpeed = Number(active.windSpeed ?? 2.2)
+        const beaufort = Math.round(msToBeaufortClient(windSpeed))
+        const windDir = Number(active.windDir ?? 90)
+        const windDirLabel = LAB_WIND_DIRS[Math.round((((windDir % 360) + 360) % 360) / 45) % 8]?.label || `${Math.round(windDir)}°`
+        const sunAlt = Number(active.sun?.altitude ?? 26)
+        const sunAz = Number(active.sun?.azimuth ?? 135)
+        const cloudCover = Number(active.cloudCover ?? 20)
+
+        const patchLab = (patch) => {
+          const next = {
+            ...active,
+            ...patch,
+            sun: { ...(active.sun || { altitude: 26, azimuth: 135 }), ...(patch.sun || {}) },
+            moon: { ...(active.moon || { phase: 0.25, illumination: 0.5 }), ...(patch.moon || {}) },
+          }
+          onApplyLab(next)
+        }
+
+        return h('div', { className: 'dsh-sw-lab' },
+          h('div', { className: 'dsh-sw-lab-head' },
+            h('span', { className: 'dsh-sw-muted' },
+              labAtmos
+                ? '实验室实时调试中 · 拖动滑杆即刻观察物理变化'
+                : (theme === 'linchuang'
+                  ? '选择下方场景样片或拖动滑杆，体验连续物理天幕'
+                  : '点选样片或拖动滑杆将自动切换至「临窗」主题试看'),
+            ),
+            labAtmos
+              ? h('button', {
+                type: 'button',
+                className: 'dsh-sw-btn',
+                onClick: onResetLab,
+              }, '恢复实况天气')
+              : null,
+          ),
+          h('div', { className: 'dsh-sw-lab-presets' },
+            LINCHUANG_LAB_PRESETS.map(p => {
+              const isMatch = Boolean(labAtmos) &&
+                Math.abs((labAtmos.rainRate || 0) - p.atmos.rainRate) < 0.25 &&
+                Math.abs((labAtmos.windSpeed || 0) - p.atmos.windSpeed) < 0.6 &&
+                Math.abs((labAtmos.sun?.altitude ?? 0) - p.atmos.sun.altitude) < 3
+              return h('button', {
+                key: p.id,
+                type: 'button',
+                className: `dsh-sw-lab-chip${isMatch ? ' is-active' : ''}`,
+                onClick: () => onApplyLab({ ...p.atmos, sun: { ...p.atmos.sun }, moon: { ...p.atmos.moon } }),
+              }, p.label)
+            }),
+          ),
+          h('div', { className: 'dsh-sw-lab-grid' },
+            h('div', { className: 'dsh-sw-lab-ctrl' },
+              h('div', { className: 'dsh-sw-lab-ctrl-top' },
+                h('span', null, '降水率'),
+                h('span', { className: 'dsh-sw-lab-ctrl-val' }, formatRainGrade(rainRate)),
+              ),
+              h('input', {
+                type: 'range',
+                className: 'dsh-sw-lab-range',
+                min: '0',
+                max: '35',
+                step: '0.5',
+                value: String(Math.min(35, rainRate)),
+                onChange: e => {
+                  const r = Number(e.target.value)
+                  patchLab({
+                    rainRate: r,
+                    snowRate: 0,
+                    cloudCover: r > 0 ? Math.max(cloudCover, 88) : Math.min(cloudCover, 18),
+                    visibility: r >= 16 ? 2400 : r >= 8 ? 5500 : r > 0 ? 10000 : 18000,
+                    thunder: r >= 22,
+                  })
+                },
+              }),
+            ),
+            h('div', { className: 'dsh-sw-lab-ctrl' },
+              h('div', { className: 'dsh-sw-lab-ctrl-top' },
+                h('span', null, '风力等级'),
+                h('span', { className: 'dsh-sw-lab-ctrl-val' }, `${beaufort} 级 · ${windSpeed.toFixed(1)} m/s`),
+              ),
+              h('input', {
+                type: 'range',
+                className: 'dsh-sw-lab-range',
+                min: '0',
+                max: '12',
+                step: '1',
+                value: String(beaufort),
+                onChange: e => {
+                  const b = Number(e.target.value)
+                  const ms = beaufortToMsClient(b)
+                  patchLab({ windSpeed: ms, windGust: Math.round(ms * 1.45 * 10) / 10 })
+                },
+              }),
+            ),
+            h('div', { className: 'dsh-sw-lab-ctrl' },
+              h('div', { className: 'dsh-sw-lab-ctrl-top' },
+                h('span', null, '风向（来风）'),
+                h('span', { className: 'dsh-sw-lab-ctrl-val' }, `${windDirLabel} (${Math.round(windDir)}°)`),
+              ),
+              h('input', {
+                type: 'range',
+                className: 'dsh-sw-lab-range',
+                min: '0',
+                max: '315',
+                step: '45',
+                value: String(Math.round((((windDir % 360) + 360) % 360) / 45) * 45 % 360),
+                onChange: e => patchLab({ windDir: Number(e.target.value) }),
+              }),
+            ),
+            h('div', { className: 'dsh-sw-lab-ctrl' },
+              h('div', { className: 'dsh-sw-lab-ctrl-top' },
+                h('span', null, '云量'),
+                h('span', { className: 'dsh-sw-lab-ctrl-val' }, `${Math.round(cloudCover)}%`),
+              ),
+              h('input', {
+                type: 'range',
+                className: 'dsh-sw-lab-range',
+                min: '0',
+                max: '100',
+                step: '5',
+                value: String(Math.round(cloudCover)),
+                onChange: e => patchLab({ cloudCover: Number(e.target.value) }),
+              }),
+            ),
+            h('div', { className: 'dsh-sw-lab-ctrl' },
+              h('div', { className: 'dsh-sw-lab-ctrl-top' },
+                h('span', null, '太阳高度'),
+                h('span', { className: 'dsh-sw-lab-ctrl-val' }, formatSunAltLabel(sunAlt)),
+              ),
+              h('input', {
+                type: 'range',
+                className: 'dsh-sw-lab-range',
+                min: '-15',
+                max: '65',
+                step: '1',
+                value: String(Math.max(-15, Math.min(65, Math.round(sunAlt)))),
+                onChange: e => patchLab({ sun: { altitude: Number(e.target.value) } }),
+              }),
+            ),
+            h('div', { className: 'dsh-sw-lab-ctrl' },
+              h('div', { className: 'dsh-sw-lab-ctrl-top' },
+                h('span', null, '太阳方位'),
+                h('span', { className: 'dsh-sw-lab-ctrl-val' }, formatSunAzLabel(sunAz)),
+              ),
+              h('input', {
+                type: 'range',
+                className: 'dsh-sw-lab-range',
+                min: '95',
+                max: '265',
+                step: '5',
+                value: String(Math.max(95, Math.min(265, Math.round(sunAz)))),
+                onChange: e => patchLab({ sun: { azimuth: Number(e.target.value) } }),
+              }),
+            ),
+          ),
+        )
+      }
+
+      // -----------------------------------------------------------------------
       // Minimalist Control Panel (Sidebar main & Modal) with Tabs
       // -----------------------------------------------------------------------
       function ControlPanel({ initialTab = 'reminders', inModal = false } = {}) {
@@ -8050,7 +11055,11 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
             h('div', { className: 'dsh-sw-card' },
               h('div', { className: 'dsh-sw-card-head' },
                 h('span', null, '当前顶部景象'),
-                h('span', { className: 'dsh-sw-subtle-pill' }, isSolar ? '节气景象' : '天气景象'),
+                h('span', { className: 'dsh-sw-subtle-pill' },
+                  scene?.isPreview
+                    ? (isSolar ? '预览中 · 节气' : '预览中 · 天气')
+                    : (isSolar ? '节气景象' : '天气景象'),
+                ),
               ),
               scene
                 ? h('div', { className: 'dsh-sw-row', style: { justifyContent: 'space-between' } },
@@ -8135,6 +11144,56 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
               h('div', { className: `dsh-sw-pref-body${cfg.enabled ? '' : ' is-dimmed'}` },
                 h('div', { className: 'dsh-sw-pref-grid' },
                   h('div', { className: 'dsh-sw-pref-tile' },
+                    h('span', { className: 'dsh-sw-pref-label' }, '天幕主题'),
+                    h('div', { className: 'dsh-sw-seg' },
+                      [
+                        { id: 'classic', label: '经典' },
+                        { id: 'linchuang', label: '临窗' },
+                      ].map(opt => h('button', {
+                        key: opt.id,
+                        type: 'button',
+                        className: (cfg.canopyTheme || 'classic') === opt.id ? 'is-on' : '',
+                        onClick: () => { void updateConfig({ canopyTheme: opt.id }, `天幕主题已切换为「${opt.label}」`) },
+                      }, opt.label)),
+                    ),
+                  ),
+                  h('div', { className: 'dsh-sw-pref-tile' },
+                    h('span', { className: 'dsh-sw-pref-label' }, '氛围强度'),
+                    h('div', { className: 'dsh-sw-seg' },
+                      [
+                        { id: 'subtle', label: '含蓄' },
+                        { id: 'balanced', label: '适中' },
+                        { id: 'rich', label: '浓郁' },
+                      ].map(opt => h('button', {
+                        key: opt.id,
+                        type: 'button',
+                        className: (cfg.canopyIntensity || 'balanced') === opt.id ? 'is-on' : '',
+                        onClick: () => { void updateConfig({ canopyIntensity: opt.id }) },
+                      }, opt.label)),
+                    ),
+                  ),
+                  (cfg.canopyTheme === 'linchuang')
+                    ? h('div', { className: 'dsh-sw-pref-tile is-full' },
+                      h('span', { className: 'dsh-sw-pref-label-stack' },
+                        h('span', { className: 'dsh-sw-pref-label' }, '窗户朝向'),
+                        h('span', { className: 'dsh-sw-pref-subhint' }, '默认朝南 · 决定日光来向与斜风方向'),
+                      ),
+                      h('div', { className: 'dsh-sw-seg' },
+                        [
+                          { id: 'east', label: '东' },
+                          { id: 'south', label: '南' },
+                          { id: 'west', label: '西' },
+                          { id: 'north', label: '北' },
+                        ].map(opt => h('button', {
+                          key: opt.id,
+                          type: 'button',
+                          className: (cfg.windowFacing || 'south') === opt.id ? 'is-on' : '',
+                          onClick: () => { void updateConfig({ windowFacing: opt.id }) },
+                        }, opt.label)),
+                      ),
+                    )
+                    : null,
+                  h('div', { className: 'dsh-sw-pref-tile' },
                     h('span', { className: 'dsh-sw-pref-label' }, '天幕范围'),
                     h('div', { className: 'dsh-sw-seg' },
                       [
@@ -8191,6 +11250,20 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
                       value: String(cfg.opacity ?? 0.90),
                       onChange: e => { void updateConfig({ opacity: Number(e.target.value) }) },
                     }),
+                  ),
+                  h('div', { className: 'dsh-sw-pref-tile is-full' },
+                    h('span', { className: 'dsh-sw-pref-label-stack' },
+                      h('span', { className: 'dsh-sw-pref-label' }, '天幕延伸至左侧边栏'),
+                      h('span', { className: 'dsh-sw-pref-subhint' }, '轻盈覆盖侧栏，不遮挡聊天区'),
+                    ),
+                    h('button', {
+                      type: 'button',
+                      role: 'switch',
+                      className: 'dsh-sw-switch',
+                      'aria-checked': cfg.sidebarCanopy !== false ? 'true' : 'false',
+                      'aria-label': '天幕延伸至左侧边栏',
+                      onClick: () => { void updateConfig({ sidebarCanopy: cfg.sidebarCanopy === false }) },
+                    }, h('span', { className: 'dsh-sw-switch-knob' })),
                   ),
                   h('div', { className: 'dsh-sw-pref-tile is-full' },
                     h('span', { className: 'dsh-sw-pref-label' }, '多条提醒轮播间隔'),
@@ -8261,16 +11334,17 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
               ),
             ),
 
-            // Unified Collapsible Scene Preview Gallery (24 Solar Terms | Weather Scenes)
+            // Unified Collapsible Scene Preview Gallery (24 Solar Terms | Weather Scenes | Weather Lab)
             h('div', { className: 'dsh-sw-card' },
               h('div', { className: 'dsh-sw-card-head' },
                 h('div', { className: 'dsh-sw-row', style: { gap: '8px' } },
                   h('span', null, '景象预览画廊'),
-                  (galleryOpen || Boolean(data.preview))
+                  (galleryOpen || Boolean(data.preview) || Boolean(snap.labAtmos))
                     ? h('div', { className: 'dsh-sw-seg' },
                       [
                         { id: 'solar', label: `二十四节气 (${yearTerms.length || 24})` },
                         { id: 'weather', label: `天气景象 (${weatherScenes.length})` },
+                        { id: 'lab', label: '天气实验室' },
                       ].map(opt => h('button', {
                         key: opt.id,
                         type: 'button',
@@ -8278,10 +11352,10 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
                         onClick: () => setGalleryTab(opt.id),
                       }, opt.label)),
                     )
-                    : h('span', { className: 'dsh-sw-muted' }, `${yearTerms[0]?.year || ''} 年二十四节气与 ${weatherScenes.length} 种天气天幕实时试看`),
+                    : h('span', { className: 'dsh-sw-muted' }, `${yearTerms[0]?.year || ''} 年二十四节气、${weatherScenes.length} 种天气与临窗物理实验室`),
                 ),
                 h('div', { className: 'dsh-sw-row', style: { gap: '6px' } },
-                  (galleryOpen || Boolean(data.preview)) && galleryTab === 'weather'
+                  (galleryOpen || Boolean(data.preview) || Boolean(snap.labAtmos)) && galleryTab === 'weather'
                     ? h('div', { className: 'dsh-sw-seg' },
                       [
                         { off: 0, text: '今日' },
@@ -8297,7 +11371,7 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
                               await runPreview({
                                 ...data.preview,
                                 dayOffset: opt.off,
-                                reason: `${opt.off === 0 ? '今日实况' : '明日预报'}天气景象`,
+                                reason: `手动预览 · ${opt.off === 0 ? '今日' : '明日'}天气景象（仅试看天幕，温度保留实况）`,
                               })
                             }
                           })()
@@ -8309,12 +11383,27 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
                     type: 'button',
                     className: 'dsh-sw-btn ghost',
                     onClick: () => setGalleryOpen(v => !v),
-                  }, (galleryOpen || Boolean(data.preview)) ? '收起画廊 ▴' : '展开试看 ▾'),
+                  }, (galleryOpen || Boolean(data.preview) || Boolean(snap.labAtmos)) ? '收起画廊 ▴' : '展开试看 ▾'),
                 ),
               ),
-              (galleryOpen || Boolean(data.preview))
-                ? (galleryTab === 'solar'
-                  ? h('div', { className: 'dsh-sw-grid-terms' },
+              (galleryOpen || Boolean(data.preview) || Boolean(snap.labAtmos))
+                ? (galleryTab === 'lab'
+                  ? h(WeatherLabPanel, {
+                    baseAtmos: data.atmos || null,
+                    labAtmos: snap.labAtmos || null,
+                    theme: cfg.canopyTheme || 'classic',
+                    onApplyLab: (nextAtmos) => {
+                      setStore({ labAtmos: nextAtmos })
+                      if ((cfg.canopyTheme || 'classic') !== 'linchuang') {
+                        void updateConfig({ canopyTheme: 'linchuang' }, '已切换至「临窗」主题实时试看')
+                      }
+                    },
+                    onResetLab: () => {
+                      setStore({ labAtmos: null })
+                    },
+                  })
+                  : galleryTab === 'solar'
+                    ? h('div', { className: 'dsh-sw-grid-terms' },
                     yearTerms.map(term => {
                       const isActive = scene?.kind === 'solar-term' && scene?.termId === term.id
                       const isNear = term.dateKey === data.solar?.todayKey || term.dateKey === data.solar?.tomorrowKey
@@ -8360,7 +11449,7 @@ body[data-ds-dark-theme] .dsh-sw-overdue-age {
                             sceneId: ws.id,
                             dayOffset: weatherDayOffset,
                             label: ws.label,
-                            reason: `${weatherDayOffset === 0 ? '今日实况' : '明日预报'}天气景象`,
+                            reason: `手动预览 · ${weatherDayOffset === 0 ? '今日' : '明日'}天气景象（仅试看天幕，温度保留实况）`,
                           })
                         },
                       },

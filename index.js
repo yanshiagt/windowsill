@@ -32,6 +32,7 @@ import {
   resolvePaletteDarkColor,
   TAG_COLOR_PALETTE,
 } from './lib/reminders.js'
+import { buildAtmos, fetchAtmosEnrichment } from './lib/atmos.js'
 import { formatCstDateParts, getSolarTermContext, SOLAR_TERMS } from './lib/solar-terms.js'
 import {
   decideSceneState,
@@ -60,7 +61,11 @@ const DEFAULT_CONFIG = {
   solarTermLeadDays: 1,
   forecastLookaheadDays: 1,
   weatherPreviewDay: 0,
-  bannerHeight: 'standard',
+  bannerHeight: 'immersive',
+  canopyTheme: 'classic',
+  canopyIntensity: 'balanced',
+  windowFacing: 'south',
+  sidebarCanopy: true,
   pillPosition: 'center',
   opacity: 0.90,
   autoRotateHighlights: false,
@@ -107,7 +112,9 @@ export function normalizeConfig(raw) {
   const rotateSecRaw = Math.round(Number(src.reminderRotateSeconds))
   const reminderRotateSeconds = [0, 10, 15, 30, 60].includes(rotateSecRaw) ? rotateSecRaw : DEFAULT_CONFIG.reminderRotateSeconds
   const opacity = Number(src.opacity)
-  const height = src.bannerHeight === 'compact' || src.bannerHeight === 'immersive' ? src.bannerHeight : 'standard'
+  const height = ['compact', 'standard', 'immersive'].includes(src.bannerHeight) ? src.bannerHeight : 'immersive'
+  const canopyIntensity = src.canopyIntensity === 'subtle' || src.canopyIntensity === 'rich' ? src.canopyIntensity : 'balanced'
+  const windowFacing = ['south', 'east', 'west', 'north'].includes(src.windowFacing) ? src.windowFacing : 'south'
   const pillPos = src.pillPosition === 'left' ? 'left' : 'center'
   const cityMode = src.cityMode === 'auto' || src.cityMode === 'custom' ? src.cityMode : 'preset'
 
@@ -123,6 +130,10 @@ export function normalizeConfig(raw) {
     forecastLookaheadDays: Number.isFinite(lookahead) ? Math.max(0, Math.min(1, lookahead)) : DEFAULT_CONFIG.forecastLookaheadDays,
     weatherPreviewDay: previewDay === 1 ? 1 : 0,
     bannerHeight: height,
+    canopyTheme: src.canopyTheme === 'linchuang' ? 'linchuang' : 'classic',
+    canopyIntensity,
+    windowFacing,
+    sidebarCanopy: src.sidebarCanopy !== false,
     pillPosition: pillPos,
     opacity: Number.isFinite(opacity) ? Math.max(0.25, Math.min(1, opacity)) : DEFAULT_CONFIG.opacity,
     autoRotateHighlights: Boolean(src.autoRotateHighlights),
@@ -441,13 +452,19 @@ export function apply(ctx, rawConfig = {}) {
 
     inFlightWeather = (async () => {
       try {
-        const fetched = await fetchWeatherData({
-          latitude: config.latitude,
-          longitude: config.longitude,
-          timezone: config.timezone,
-          cityName: config.cityName,
-          province: config.province,
-        })
+        const prevEnrich = cacheMatchesCurrentCity() ? weatherCache?.atmosEnrich || null : null
+        const [fetched, enrich] = await Promise.all([
+          fetchWeatherData({
+            latitude: config.latitude,
+            longitude: config.longitude,
+            timezone: config.timezone,
+            cityName: config.cityName,
+            province: config.province,
+          }),
+          // Physical magnitudes for the 「临窗」 canopy (wind / gusts / rain rate / cloud); never throws
+          fetchAtmosEnrichment({ latitude: config.latitude, longitude: config.longitude }),
+        ])
+        fetched.atmosEnrich = enrich || prevEnrich
         weatherCache = fetched
         weatherError = ''
         safeWriteJson(cachePath, fetched)
@@ -827,6 +844,14 @@ export function apply(ctx, rawConfig = {}) {
       weather,
       weatherError,
       activeScene: decision.activeScene,
+      atmos: buildAtmos({
+        scene: decision.activeScene,
+        live: weather?.current || null,
+        enrich: weather?.atmosEnrich || null,
+        nowMs,
+        latitude: config.latitude,
+        longitude: config.longitude,
+      }),
       autoScene: decision.autoScene,
       solarBanner: decision.solarBanner,
       highlights: decision.highlights,
@@ -1303,6 +1328,7 @@ export function apply(ctx, rawConfig = {}) {
           dayOffset: body.dayOffset === null || body.dayOffset === undefined ? null : Number(body.dayOffset),
           prefer: typeof body.prefer === 'string' ? body.prefer : undefined,
           label: typeof body.label === 'string' ? body.label : undefined,
+          temp: typeof body.temp === 'number' && Number.isFinite(body.temp) ? body.temp : undefined,
           tempRange: typeof body.tempRange === 'string' ? body.tempRange : undefined,
           reason: typeof body.reason === 'string' ? body.reason : undefined,
         }

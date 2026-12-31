@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-solar-weather",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "license": "MIT",
   "type": "module",
   "main": "./index.js",

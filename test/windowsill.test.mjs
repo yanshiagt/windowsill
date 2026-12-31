@@ -11,6 +11,17 @@ import vm from 'node:vm'
 
 import { apply as applyHost, normalizeConfig } from '../index.js'
 import {
+  beaufortToMs,
+  buildAtmos,
+  estimatePrecipFromLabel,
+  moonPhase,
+  msToBeaufort,
+  normalizeOpenMeteoAtmos,
+  parseCmaWindPower,
+  parseCnWindDirection,
+  solarPosition,
+} from '../lib/atmos.js'
+import {
   CALDAV_PROVIDERS,
   discoverCalendars,
   icsToReminder,
@@ -1169,4 +1180,213 @@ test('parseQuickReminderInput matches selected anchor date for all 5 repeat mode
   assert.equal(nlNewTag.title, '拜访客户')
   assert.equal(nlNewTag.date, '2026-12-08')
   assert.equal(nlNewTag.time, '09:00')
+})
+
+test('sidebar canopy defaults enabled, persists toggle, and guards drawer/fullscreen chat clearance', () => {
+  assert.equal(normalizeConfig({}).sidebarCanopy, true)
+  assert.equal(normalizeConfig({ sidebarCanopy: false }).sidebarCanopy, false)
+  assert.equal(normalizeConfig({ sidebarCanopy: true }).sidebarCanopy, true)
+
+  const src = readFileSync(join(ROOT, 'client.js'), 'utf8')
+  assert.match(src, /\.dsh-sw-canopy-side\b/)
+  assert.match(src, /data-sidebar-drawer/)
+  assert.match(src, /data-rightbar-fullscreen/)
+  assert.match(src, /天幕延伸至左侧边栏/)
+  assert.match(src, /clipPath/)
+})
+
+test('weather scene preview preserves real city temperature instead of fabricating hardcoded 22°C', () => {
+  const now20261231 = Date.parse('2026-12-31T18:45:00+08:00')
+  const solar = getSolarTermContext(now20261231)
+  const mockWeather = {
+    cityName: '青岛',
+    yesterday: { dateKey: '2026-12-30', tempMin: 3, tempMax: 8 },
+    current: { ...classifyCmaWeather('00', '晴', false), temp: -2, humidity: 48 },
+    daily: [
+      { dateKey: '2026-12-31', ...classifyCmaWeather('01', '多云', true), nightLabel: '小雪', tempMin: -5, tempMax: 4, tempRange: '-5°~4°' },
+      { dateKey: '2027-01-01', ...classifyCmaWeather('00', '晴', true), tempMin: -5, tempMax: 0, tempRange: '-5°~0°' },
+    ],
+  }
+
+  // Previewing overcast on today must keep Qingdao's real -2°C, never fabricate 22°C
+  const prevToday = decideSceneState({
+    solar,
+    weather: mockWeather,
+    config: normalizeConfig({ cityName: '青岛' }),
+    preview: { kind: 'weather', sceneId: 'weather-overcast', dayOffset: 0, label: '阴' },
+  })
+  assert.equal(prevToday.activeScene.isPreview, true)
+  assert.equal(prevToday.activeScene.scene, 'weather-overcast')
+  assert.equal(prevToday.activeScene.temp, -2)
+  assert.equal(prevToday.activeScene.subtitle, '-2°C')
+  assert.equal(prevToday.activeScene.tempRange, '-5°~4°')
+  assert.equal(prevToday.activeScene.humidity, 48)
+
+  // Previewing heavy rain on tomorrow must keep tomorrow's real -5°~0° range
+  const prevTomorrow = decideSceneState({
+    solar,
+    weather: mockWeather,
+    config: normalizeConfig({ cityName: '青岛' }),
+    preview: { kind: 'weather', sceneId: 'weather-heavy-rain', dayOffset: 1, label: '大雨' },
+  })
+  assert.equal(prevTomorrow.activeScene.isPreview, true)
+  assert.equal(prevTomorrow.activeScene.temp, null)
+  assert.equal(prevTomorrow.activeScene.tempRange, '-5°~0°')
+  assert.equal(prevTomorrow.activeScene.subtitle, '-5°~0°')
+
+  // When real weather hasn't loaded yet, preview must not fabricate 22°C / 16°~25°
+  const prevOffline = decideSceneState({
+    solar,
+    weather: null,
+    config: normalizeConfig({ cityName: '青岛' }),
+    preview: { kind: 'weather', sceneId: 'weather-overcast', dayOffset: 0, label: '阴' },
+  })
+  assert.equal(prevOffline.activeScene.temp, null)
+  assert.equal(prevOffline.activeScene.tempRange, '')
+  assert.equal(prevOffline.activeScene.subtitle, '')
+
+  const clientSrc = readFileSync(join(ROOT, 'client.js'), 'utf8')
+  assert.match(clientSrc, /预览中 · 天气/)
+  assert.doesNotMatch(clientSrc, /reason:\s*`\$\{weatherDayOffset === 0 \? '今日实况' : '明日预报'\}天气景象`/)
+})
+
+test('align-left overrides Windows titlebar padding specificity and dynamically clears [data-windows-menu]', () => {
+  const clientSrc = readFileSync(join(ROOT, 'client.js'), 'utf8')
+  assert.match(clientSrc, /html\[data-windows-titlebar\]\s+\.dsh-sw-bar-anchor\.align-left/)
+  assert.match(clientSrc, /html\[data-windows-titlebar\]\s+\.dsh-sw-pop-wrap\.align-left/)
+  assert.match(clientSrc, /--dsh-sw-left-clearance/)
+  assert.match(clientSrc, /function measureLeftTitlebarClearance/)
+  assert.match(clientSrc, /\[data-windows-menu\]/)
+  assert.match(clientSrc, /data-windows-sidebar-collapsed/)
+})
+
+test('atmos physical layer computes Beaufort wind, solar/lunar ephemeris, Open-Meteo enrichment, and label fallbacks', () => {
+  // Wind conversions
+  assert.equal(parseCmaWindPower('7-8'), 7.5)
+  assert.equal(parseCmaWindPower('<3'), 2)
+  assert.equal(parseCmaWindPower('微风'), 1.5)
+  assert.equal(parseCnWindDirection('东北风'), 45)
+  assert.equal(parseCnWindDirection('西风'), 270)
+  const v5 = beaufortToMs(5)
+  assert.ok(v5 > 9 && v5 < 10)
+  assert.ok(Math.abs(msToBeaufort(v5) - 5) < 0.01)
+
+  // Solar ephemeris in Qingdao (36.07°N, 120.38°E) on spring equinox 2026-03-20
+  const morning = solarPosition(Date.parse('2026-03-20T01:00:00Z'), 36.07, 120.38) // 09:00 CST
+  const noon = solarPosition(Date.parse('2026-03-20T04:00:00Z'), 36.07, 120.38) // 12:00 CST
+  const afternoon = solarPosition(Date.parse('2026-03-20T07:00:00Z'), 36.07, 120.38) // 15:00 CST
+  const midnight = solarPosition(Date.parse('2026-03-20T16:00:00Z'), 36.07, 120.38) // 00:00 CST
+  assert.ok(morning.altitude > 20 && morning.azimuth > 95 && morning.azimuth < 145)
+  assert.ok(noon.altitude > 45 && Math.abs(noon.azimuth - 180) < 12)
+  assert.ok(afternoon.altitude > 20 && afternoon.azimuth > 215 && afternoon.azimuth < 265)
+  assert.ok(midnight.altitude < -35)
+
+  const mp = moonPhase(Date.parse('2026-03-20T04:00:00Z'))
+  assert.ok(mp.phase >= 0 && mp.phase < 1)
+  assert.ok(mp.illumination >= 0 && mp.illumination <= 1)
+
+  // Precipitation estimation
+  assert.equal(estimatePrecipFromLabel('毛毛雨', 'weather-drizzle').rain, 0.4)
+  assert.equal(estimatePrecipFromLabel('大雨', 'weather-heavy-rain').rain, 12)
+  assert.equal(estimatePrecipFromLabel('暴雨', 'weather-heavy-rain').rain, 28)
+
+  // Open-Meteo 15-min interval normalization -> mm/h
+  const nowMs = Date.parse('2026-06-15T06:00:00Z')
+  const enrich = normalizeOpenMeteoAtmos({
+    current: {
+      interval: 900,
+      rain: 1.5,
+      showers: 0,
+      precipitation: 1.5,
+      snowfall: 0,
+      wind_speed_10m: 9.2,
+      wind_gusts_10m: 14.4,
+      wind_direction_10m: 95,
+      cloud_cover: 96,
+      visibility: 4200,
+      temperature_2m: 22.1,
+      relative_humidity_2m: 91,
+      is_day: 1,
+    },
+  }, nowMs)
+  assert.equal(enrich.rainRate, 6)
+  assert.equal(enrich.windSpeed, 9.2)
+
+  // Live scene uses CMA label gate + Open-Meteo magnitude enrichment
+  const liveAtmos = buildAtmos({
+    scene: { kind: 'weather', scene: 'weather-rain', weatherLabel: '中雨', dayOffset: 0, isPreview: false },
+    live: { temp: 21, humidity: 90, windPower: '5', windDirName: '东风' },
+    enrich,
+    nowMs,
+    latitude: 36.07,
+    longitude: 120.38,
+  })
+  assert.equal(liveAtmos.precip, 'rain')
+  assert.equal(liveAtmos.rainRate, 6)
+  assert.equal(liveAtmos.windSpeed, 9.2)
+  assert.equal(liveAtmos.sources.precip, 'open-meteo')
+  assert.equal(liveAtmos.sources.wind, 'open-meteo')
+
+  // Offline fallback (no Open-Meteo): falls back cleanly to CMA Beaufort wind & label rain estimate
+  const fallbackAtmos = buildAtmos({
+    scene: { kind: 'weather', scene: 'weather-heavy-rain', weatherLabel: '大雨', dayOffset: 0, isPreview: false },
+    live: { temp: 18, humidity: 94, windPower: '7-8', windDirName: '东北风' },
+    enrich: null,
+    nowMs,
+    latitude: 36.07,
+    longitude: 120.38,
+  })
+  assert.equal(fallbackAtmos.rainRate, 12)
+  assert.ok(fallbackAtmos.windSpeed > 15)
+  assert.equal(fallbackAtmos.windDir, 45)
+  assert.equal(fallbackAtmos.sources.wind, 'cma')
+
+  // Nighttime preview of Clear Day synthesizes daytime sun altitude so preview stays luminous
+  const nightMs = Date.parse('2026-12-31T11:30:00Z') // 19:30 CST
+  const previewSun = buildAtmos({
+    scene: { kind: 'weather', scene: 'weather-clear-day', weatherLabel: '晴', dayOffset: 0, isPreview: true },
+    live: { temp: -2, humidity: 48 },
+    enrich: null,
+    nowMs: nightMs,
+    latitude: 36.07,
+    longitude: 120.38,
+  })
+  assert.ok(previewSun.sun.altitude >= 14)
+})
+
+test('Linchuang theme config, intensity tiers, window facing, WebGL2 engine, and Weather Lab are wired cleanly', () => {
+  const def = normalizeConfig({})
+  assert.equal(def.canopyTheme, 'classic')
+  assert.equal(def.canopyIntensity, 'balanced')
+  assert.equal(def.windowFacing, 'south')
+
+  const custom = normalizeConfig({ canopyTheme: 'linchuang', canopyIntensity: 'rich', windowFacing: 'west' })
+  assert.equal(custom.canopyTheme, 'linchuang')
+  assert.equal(custom.canopyIntensity, 'rich')
+  assert.equal(custom.windowFacing, 'west')
+
+  const invalid = normalizeConfig({ canopyTheme: 'unknown', canopyIntensity: 'max', windowFacing: 'up' })
+  assert.equal(invalid.canopyTheme, 'classic')
+  assert.equal(invalid.canopyIntensity, 'balanced')
+  assert.equal(invalid.windowFacing, 'south')
+
+  const clientSrc = readFileSync(join(ROOT, 'client.js'), 'utf8')
+  assert.match(clientSrc, /function LinchuangSkyCanvas/)
+  assert.match(clientSrc, /function CanopyRenderer/)
+  assert.match(clientSrc, /function WeatherLabPanel/)
+  assert.match(clientSrc, /天幕主题/)
+  assert.match(clientSrc, /氛围强度/)
+  assert.match(clientSrc, /窗户朝向/)
+  assert.match(clientSrc, /天气实验室/)
+  assert.match(clientSrc, /atlasTerminalVelocity/)
+  assert.match(clientSrc, /sampleDropDiameter/)
+})
+
+test('banner range defaults to immersive (舒展) and package version is 1.1.4', () => {
+  assert.equal(normalizeConfig({}).bannerHeight, 'immersive')
+  assert.equal(normalizeConfig({ bannerHeight: 'bogus' }).bannerHeight, 'immersive')
+  assert.equal(normalizeConfig({ bannerHeight: 'compact' }).bannerHeight, 'compact')
+  assert.equal(normalizeConfig({ bannerHeight: 'standard' }).bannerHeight, 'standard')
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+  assert.equal(pkg.version, '1.1.4')
 })
