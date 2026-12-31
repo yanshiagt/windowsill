@@ -8,6 +8,22 @@
 
 > 包 ID：`@local/dsh-solar-weather`（保留原 ID 与 `~/.dsh/solar-weather/` 数据目录，升级不丢历史数据）
 
+## 效果预览
+
+*(以下截图均使用模拟示例数据渲染，不含任何真实个人数据与账号凭证)*
+
+**1. 顶部天幕条 + 月历快捷浮窗（浅色模式 · 清明）**
+
+![顶部天幕与月历快捷浮窗](./docs/screenshots/top-banner-popover.png)
+
+**2. 事项提醒双栏工作区与动态标签栏**
+
+![事项提醒双栏工作区](./docs/screenshots/reminders-workspace.png)
+
+**3. 天时与天气面板（深色模式 · 大雪）**
+
+![深色模式天时与天气面板](./docs/screenshots/weather-dark.png)
+
 ## 核心功能
 
 - **极简嵌入式顶部天幕**：无缝融入窗口标题栏，自动避让 Windows 右上角窗口控制按钮，背景动效实时随今日天气联动；首次安装自动 IP 定位所在城市（离线时平滑回落默认城市），跨零点自动翻日。
