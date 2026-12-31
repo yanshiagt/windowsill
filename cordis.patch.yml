@@ -1,0 +1,23 @@
+- insert:
+    - id: solar-weather
+      name: '@local/dsh-solar-weather'
+      config:
+        enabled: true
+        cityMode: preset
+        cityName: 北京
+        province: 北京
+        latitude: 39.9042
+        longitude: 116.4074
+        timezone: Asia/Shanghai
+        solarTermLeadDays: 1
+        forecastLookaheadDays: 1
+        weatherPreviewDay: 0
+        bannerHeight: standard
+        pillPosition: center
+        opacity: 0.90
+        autoRotateHighlights: false
+        reducedMotion: false
+        showSecondaryInfo: true
+        showReminders: true
+        reminderRotateSeconds: 30
+        desktopNotification: true

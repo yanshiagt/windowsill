@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build & release archives (upload to GitHub Releases instead of committing)
+*.tgz
+*.zip
+*.tar.gz
+exports/
+
+# Local runtime & private user data (never commit)
+.dsh/
+config.json
+reminders.json
+categories.json
+caldav.json
+caldav-state.json
+caldav-config.json
+caldav-sync-state.json
+weather-cache.json
+.env
+.env.*
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,64 @@
+{
+  "name": "@local/dsh-solar-weather",
+  "version": "1.1.3",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "窗台（看天气 留便条）：集实时天气天幕、二十四节气、标签化月历提醒、AI 对话管理与通用 CalDAV 多端同步于一体的 DSH 顶部插件。",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "plugin",
+    "weather",
+    "solar-terms",
+    "reminders",
+    "calendar",
+    "caldav",
+    "windowsill"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yanshiagt/windowsill.git"
+  },
+  "homepage": "https://github.com/yanshiagt/windowsill#readme",
+  "bugs": {
+    "url": "https://github.com/yanshiagt/windowsill/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-input-trigger"
+      ]
+    }
+  }
+}
