@@ -1,28 +1,60 @@
 # 窗台（Windowsill）
 
-> **看天气 留便条** —— 为 DeepSeek Harness (DSH) 打造的零外部依赖顶部天气天幕、二十四节气、动态标签化提醒与多端同步插件。
+> **看天气，留便条 —— 给 DeepSeek Harness 开一扇能跟 AI 一起记事的窗。**
+>
+> 抬头看窗外实时晴雨飞雪与二十四节气，低头在对话里随口吩咐 AI 记下待办（或在聊天框 0 Token 敲一句 `/提醒`），顺手同步到手机与多台电脑的日历。零依赖、免服务器，装上就能用。
 
 [![Version](https://img.shields.io/badge/version-1.1.3-blue.svg)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#)
 
-> 包 ID：`@local/dsh-solar-weather`（保留原 ID 与 `~/.dsh/solar-weather/` 数据目录，升级不丢历史数据）
+| 亮点 | 一句话体验 |
+| :--- | :--- |
+| **抬头见晴雨** | 标题栏融入实时雨雪微动效天幕与二十四节气微徽章，今明天气、5 日预报与带伞/降温提示一眼看清 |
+| **聊天即记事** | 原生接入 DSH AI 工具，对话随口说一句*「每月 15 号提醒我还信用卡」*即可自动增删改查（[部分模型通道受限](#模型兼容性与已知限制)）；在 AI 聊天框敲 `/提醒` 更享 **0 Token 毫秒直写**（不限任何模型或订阅通道） |
+| **月历轻便条** | 点顶栏秒开月历浮窗，自定义彩色标签 `#随打随建`，到点轻浮窗提醒 + 逾期一键顺延 |
+| **多端零服务同步** | 直连 Apple iCloud / QQ 邮箱 / 钉钉 / 飞书 / 标准 CalDAV，电脑记完手机日历立见，零依赖、数据只留本机 |
 
 ## 效果预览
 
-*(以下截图均使用模拟示例数据渲染，不含任何真实个人数据与账号凭证)*
+**1. 点击顶部天气：雨景天幕 + 节气与未来 5 日预报浮窗**
 
-**1. 顶部天幕条 + 月历快捷浮窗（浅色模式 · 清明）**
+![顶部雨景天幕与天气预报浮窗](./docs/screenshots/weather-popover.png)
 
-![顶部天幕与月历快捷浮窗](./docs/screenshots/top-banner-popover.png)
+**2. 点击顶部事项：雪景天幕 + 月历快捷便条浮窗**
 
-**2. 事项提醒双栏工作区与动态标签栏**
+![顶部雪景天幕与月历快捷浮窗](./docs/screenshots/top-banner-popover.png)
+
+**3. 侧边栏「窗台」工作区：月历双栏、动态标签栏与多端日历同步（支持 QQ 邮箱、钉钉、飞书、Apple iCloud 及自定义 CalDAV）**
 
 ![事项提醒双栏工作区](./docs/screenshots/reminders-workspace.png)
 
-**3. 天时与天气面板（深色模式 · 大雪）**
+## 安装方式
 
-![深色模式天时与天气面板](./docs/screenshots/weather-dark.png)
+### 在 DSH 插件页面直接安装（推荐）
+
+1. 打开 DeepSeek Harness，点击左侧栏 **插件** → **添加插件**；
+2. 在输入框中粘贴本仓库地址：
+
+```text
+https://github.com/yanshiagt/windowsill
+```
+
+> 也可填写简写：`github:yanshiagt/windowsill`
+
+3. 点击 **安装**，等待完成并按提示重启 DSH 即可使用。
+
+<details>
+<summary>其他安装方式（终端命令 / 离线 ZIP / .tgz）</summary>
+
+- **命令行安装**（已配置 `dsh` 命令）：
+  ```sh
+  dsh plugin add https://github.com/yanshiagt/windowsill
+  ```
+- **离线 ZIP 安装**：前往本仓库 [Releases](https://github.com/yanshiagt/windowsill/releases) 下载 `dsh-Windowsill-1.1.3.zip` 解压到本地目录，在 DSH **插件 → 添加插件** 中选择该目录安装并重启；
+- **`.tgz` 包安装**：也可下载 Release 中的 `dsh-Windowsill-1.1.3.tgz` 交给 DSH 插件管理器安装。
+
+</details>
 
 ## 核心功能
 
@@ -40,29 +72,26 @@
   - 快捷添加、`/提醒` 与 AI 对话输入 `#新标签` 均可**随打随建**，并在 CalDAV 同步时保留自定义标签与配色；
   - 支持 5 种提醒规则（特定日 / 每日 / 每周 / 每月 / 每年）与中文自然语言快速识别（附一键「保留原文」防冲突）。
 - **开箱即用的 `/提醒` 斜杠命令 + AI 对话管理**：
-  - **斜杠命令（零 Token、毫秒级直写）**：输入 `/提醒 明天早上7点发推特 #工作`、`/提醒 每月15号 9:00 还信用卡 #财务`、`/提醒 列表`、`/提醒 完成 关键词`、`/提醒 删除 关键词`（英文别名 `/remind`）；
+  - **斜杠命令（零 Token、毫秒级直写、不限模型）**：在 AI 聊天框中输入 `/提醒 明天早上7点发推特 #工作`、`/提醒 每月15号 9:00 还信用卡 #财务`、`/提醒 列表`、`/提醒 完成 关键词`、`/提醒 删除 关键词`（英文别名 `/remind`）。该命令由客户端直连本机插件接口，**不消耗任何 Token，无论使用何种大模型、订阅通道或外部 CLI 桥接均 100% 可用**；
   - **AI 自然对话管理**：通过 DSH 原生 `tools` 与 `systemPrompt` 注册 `manage_reminders` 工具，在对话中直接说 *「帮我记一下每月 15 号还信用卡」* 即可自动写入并实时刷新顶栏。
+  - 自然语言管理并非所有模型通道都可用，详见下方 [模型兼容性与已知限制](#模型兼容性与已知限制)。
 - **零服务器多端同步（通用 CalDAV）**：内置 **QQ 邮箱日历、钉钉日历、飞书日历、Apple iCloud 与自定义 CalDAV** 预设，无需自建中转服务器即可多端双向同步（支持离线冲突合并与打卡并集）。
 
-## 安装方式
+## 模型兼容性与已知限制
 
-### 方式一：下载 Release ZIP 本地安装（推荐）
+「AI 自然对话管理」依赖当前模型通道把 DSH 宿主注册的 `manage_reminders` 工具与系统提示词**透传给大模型**；`/提醒` 斜杠命令、顶部月历浮窗与侧边栏工作区则由前端直连本机插件接口，**与模型无关**。
 
-1. 前往本仓库 **Releases** 页面下载 `dsh-Windowsill-1.1.3.zip` 并解压到固定文件夹（如 `D:\dsh-plugins\dsh-Windowsill`）；
-2. 打开 DeepSeek Harness → 左侧栏 **插件 → 添加插件 → 安装第三方插件**；
-3. 选择或填入解压后的**本地目录路径**，安装后重启 DSH 即可使用。
+| 模型通道 | AI 自然语言管理 | AI 聊天框 `/提醒` | 顶栏浮窗 / 侧边栏 |
+| :--- | :---: | :---: | :---: |
+| DSH 原生 API Key 模型（如 DeepSeek 官方 API） | ✅ 支持 | ✅ | ✅ |
+| 走 DSH 标准工具链路的订阅插件（如 ChatGPT / Codex 订阅） | ✅ 支持 | ✅ | ✅ |
+| 自带独立工具环境的外部 CLI 桥接（如 `agy` CLI） | ⚠️ 取决于桥接插件是否把 DSH 宿主工具透传给模型（如反向 MCP 工具桥接）；未透传时不可用 | ✅ | ✅ |
+| 桌面端 / 网页 UI 自动化类通道（如 Gemini App 桌面端） | ❌ 不支持 | ✅ | ✅ |
 
-### 方式二：Git 克隆安装
-
-```powershell
-git clone https://github.com/yanshiagt/windowsill.git
-```
-
-然后在 DSH 插件页选择该目录安装并重启。
-
-### 方式三：使用 `.tgz` 插件包
-
-可将 Release 中的 `dsh-Windowsill-1.1.3.tgz`（标准 npm 包格式）直接交给 DSH 插件管理器安装。
+- **如何自测**：在对话里问一句 *「列出我本月的提醒」*，若 AI 调用了 `manage_reminders` 并返回你的事项，即说明当前通道支持；若 AI 只是口头答应「已记下」但顶栏没有变化，说明工具未被透传，请改用 `/提醒`。
+- **Token 消耗**：AI 自然语言管理会正常消耗所用模型的 Token / 订阅额度；`/提醒` 斜杠命令不经过大模型，**0 Token**。
+- **网络依赖**：天气与城市定位需要联网（离线时显示缓存或回落默认城市）；节气计算、提醒与标签管理完全离线可用。
+- **CalDAV 同步**：需自行在对应日历服务中开启 CalDAV 并生成授权码 / App 专用密码，凭证只保存在本机。
 
 ## 目录结构
 
